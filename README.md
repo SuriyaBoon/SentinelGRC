@@ -2,7 +2,7 @@
 
 Security observations become traceable findings, governed remediation, verified evidence and accountable closure.
 
-**Status (2026-09-15): local demonstration delivered; Azure acceptance blocked.**
+**Status: local demonstration delivered (evidence snapshot 2026-09-15; local test baseline refreshed 2026-11-24); Azure acceptance blocked.**
 **Production verdict: `NO_GO_PENDING_LIVE_EVIDENCE`.**
 
 This is a Python governance portfolio/concept MVP, not a production service, certified ISMS, or automatic endpoint remediation system.
@@ -17,10 +17,11 @@ This is a Python governance portfolio/concept MVP, not a production service, cer
 
 ## Current evidence
 
-The inspected main baseline is `3bdfc881d0f0e8d4a2c22f827816bb328fe69514` (merged PR #153).
-On 2026-09-15 the packaged-source local run completed 576 tests: 555 non-skipped and 21 skipped, with no failures.
+The inspected evidence baseline remains `3bdfc881d0f0e8d4a2c22f827816bb328fe69514` (merged PR #153); the current repository HEAD is `d20020d4e7c3697990ae8b3dc91a88b08048621c` (merged PR #154).
+On 2026-11-24 a local Python 3.12.16 run on that HEAD completed 579 tests: 569 non-skipped and 10 skipped (Postgres integration modules only, `SENTINEL_TEST_POSTGRES_URL` unset), with no failures in 97.237s.
+The earlier 2026-09-15 packaged-source baseline recorded 576 tests: 555 non-skipped and 21 skipped.
 The synthetic lifecycle, replay, local outbox and bounded load/soak demonstration passed.
-These are baseline results, not CI approval of subsequent changes or Azure production evidence.
+These are local test results, not CI approval of subsequent changes or Azure production evidence.
 
 The independent Azure cleanup guardian remains blocked after an Automation account update returned HTTP 400.
 It is a tracked external blocker, not a reason to repeat deployments, weaken cleanup requirements or claim a pass.
