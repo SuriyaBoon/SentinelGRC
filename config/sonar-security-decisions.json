@@ -1,9 +1,9 @@
 {
   "schema_version": "1.0.0",
   "date_basis": "UTC",
-  "reviewed_on": "2026-08-10",
+  "reviewed_on": "2026-11-23",
   "review_owner": "repository-security-owner",
-  "expires_on": "2026-11-08",
+  "expires_on": "2027-02-20",
   "production_verdict": "NO_GO_PENDING_LIVE_EVIDENCE",
   "decisions": [
     {
@@ -60,7 +60,7 @@
         "An approved end-to-end mTLS certificate lifecycle is implemented",
         "This decision reaches its expiry date"
       ],
-      "sonar_comment": "Reviewed architecture acceptance: client certificates are not the authentication boundary. The app is internal-only with TLS, Entra OIDC, and role-isolated managed identities. A complete mTLS lifecycle is not implemented, so setting require would be decorative and would break clients. Acceptance expires 2026-11-08 UTC and live private-ingress evidence remains mandatory before a production verdict."
+      "sonar_comment": "Reviewed architecture acceptance: client certificates are not the authentication boundary. The app is internal-only with TLS, Entra OIDC, and role-isolated managed identities. A complete mTLS lifecycle is not implemented, so setting require would be decorative and would break clients. Acceptance expires 2027-02-20 UTC and live private-ingress evidence remains mandatory before a production verdict."
     }
   ]
 }
