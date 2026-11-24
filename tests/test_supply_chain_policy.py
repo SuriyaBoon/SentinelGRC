@@ -11,8 +11,28 @@ class SupplyChainPolicyTests(unittest.TestCase):
         dockerfile = (ROOT / "Dockerfile").read_text(encoding="utf-8")
         workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
         lock = (ROOT / "requirements-hashed.txt").read_text(encoding="utf-8")
-        self.assertIn("--require-hashes --requirement /app/requirements-hashed.txt", dockerfile)
-        self.assertEqual(workflow.count("--require-hashes --requirement requirements-hashed.txt"), 2)
+        self.assertIn(
+            "--only-binary :all: --require-hashes --requirement /app/requirements-hashed.txt",
+            dockerfile,
+        )
+        self.assertEqual(
+            workflow.count(
+                "--only-binary :all: --require-hashes --requirement requirements-hashed.txt"
+            ),
+            2,
+        )
+        for label, text in (
+            ("Dockerfile", dockerfile),
+            ("ci.yml", workflow),
+            (
+                "Dockerfile.qualification",
+                (ROOT / "Dockerfile.qualification").read_text(encoding="utf-8"),
+            ),
+        ):
+            for line in text.splitlines():
+                if "pip install" in line:
+                    with self.subTest(target=label, line=line.strip()):
+                        self.assertIn("--only-binary :all:", line)
         self.assertNotIn("requirements.txt", dockerfile)
         self.assertIn("--hash=sha256:", lock)
         self.assertNotRegex(lock, r"(?m)^[a-zA-Z0-9_.-]+\s*(?:>=|~=|>|<)")

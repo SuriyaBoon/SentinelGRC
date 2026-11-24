@@ -20,10 +20,10 @@ jobs:
           python-version: "3.12"
 
       - name: Install runtime dependencies
-        run: python -m pip install --require-hashes --requirement requirements-hashed.txt
+        run: 'python -m pip install --only-binary :all: --require-hashes --requirement requirements-hashed.txt'
 
       - name: Install assessment dependencies
-        run: python -m pip install --require-hashes --requirement requirements-assessment-hashed.txt
+        run: 'python -m pip install --only-binary :all: --require-hashes --requirement requirements-assessment-hashed.txt'
 
       - name: Verify production image closure policy
         run: python -m unittest tests.test_production_image_closure -v
@@ -122,7 +122,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install PostgreSQL test dependencies
-        run: python -m pip install --require-hashes --requirement requirements-hashed.txt
+        run: 'python -m pip install --only-binary :all: --require-hashes --requirement requirements-hashed.txt'
 
       - name: Run PostgreSQL integration tests
         env:
@@ -292,7 +292,7 @@ jobs:
       - name: Install assessment dependencies
         id: assessment_dependencies
         continue-on-error: true
-        run: python -m pip install --require-hashes --requirement requirements-assessment-hashed.txt
+        run: 'python -m pip install --only-binary :all: --require-hashes --requirement requirements-assessment-hashed.txt'
       - name: Audit hash-locked dependencies
         if: steps.assessment_dependencies.outcome == 'success'
         id: pip_audit

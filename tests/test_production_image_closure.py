@@ -308,7 +308,8 @@ class ProductionImageClosureTests(unittest.TestCase):
                 ),
                 (
                     "RUN",
-                    "python -m pip install --no-cache-dir --require-hashes "
+                    "python -m pip install --no-cache-dir --only-binary :all: "
+                    "--require-hashes "
                     "--requirement /tmp/requirements-assessment-hashed.txt "
                     "    && chmod 0444 /tmp/requirements-assessment-hashed.txt",
                 ),

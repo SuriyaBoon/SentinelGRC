@@ -423,23 +423,22 @@ class AzureServiceBusGateReceiver:
                 retry_backoff_factor=0.25,
                 retry_backoff_max=2,
                 socket_timeout=self.timeout_seconds,
-            ) as client:
-                with client.get_queue_receiver(**receiver_kwargs) as receiver:
-                    messages = receiver.receive_messages(
-                        max_message_count=1,
-                        max_wait_time=self.timeout_seconds,
+            ) as client, client.get_queue_receiver(**receiver_kwargs) as receiver:
+                messages = receiver.receive_messages(
+                    max_message_count=1,
+                    max_wait_time=self.timeout_seconds,
+                )
+                if len(messages) != 1:
+                    raise LiveGateError(
+                        "the expected Service Bus message was not available"
                     )
-                    if len(messages) != 1:
-                        raise LiveGateError(
-                            "the expected Service Bus message was not available"
-                        )
-                    message = messages[0]
-                    dlq_observation = self._dead_letter_observation(receiver, message) if from_dead_letter else {}
-                    observation = self._verified_observation(
-                        receiver, message, expected, from_dead_letter=from_dead_letter
-                    )
-                    observation.update(dlq_observation)
-                    self._settle(receiver, message, action)
+                message = messages[0]
+                dlq_observation = self._dead_letter_observation(receiver, message) if from_dead_letter else {}
+                observation = self._verified_observation(
+                    receiver, message, expected, from_dead_letter=from_dead_letter
+                )
+                observation.update(dlq_observation)
+                self._settle(receiver, message, action)
         except (LiveGateError, ValueError):
             raise
         except Exception as error:

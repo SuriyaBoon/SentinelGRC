@@ -204,9 +204,8 @@ class AzureServiceBusPublisher:
                 retry_backoff_factor=0.25,
                 retry_backoff_max=2,
                 socket_timeout=self.timeout_seconds,
-            ) as client:
-                with client.get_queue_sender(self.queue_name) as sender:
-                    sender.send_messages(service_message)
+            ) as client, client.get_queue_sender(self.queue_name) as sender:
+                sender.send_messages(service_message)
         except Exception as error:
             if type(error).__name__ in self.PERMANENT_ERRORS:
                 raise PermanentOutboxError("Service Bus rejected the publisher") from None

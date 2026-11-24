@@ -15,8 +15,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 COPY requirements-hashed.txt /app/requirements-hashed.txt
-RUN python -m pip install --no-cache-dir --upgrade pip==26.1.2 \
-    && python -m pip install --no-cache-dir --require-hashes --requirement /app/requirements-hashed.txt \
+RUN python -m pip install --no-cache-dir --only-binary :all: --upgrade pip==26.1.2 \
+    && python -m pip install --no-cache-dir --only-binary :all: --require-hashes --requirement /app/requirements-hashed.txt \
     && addgroup --system --gid 10001 sentinel \
     && adduser --system --uid 10001 --gid 10001 --home /nonexistent sentinel
 
