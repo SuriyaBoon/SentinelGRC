@@ -1,8 +1,9 @@
-# Mini-SOAR ? Governed Response Orchestrator
+# Mini-SOAR — Governed Response Orchestrator
 
 ## 1. Purpose
 
-Mini-SOAR is a portfolio concept for security response orchestration. It demonstrates how a
+Mini-SOAR is an adjacent governed response-orchestration reference architecture
+(simulation-only, zero live infrastructure mutation). It demonstrates how a
 security alert can move from detection to a controlled, reviewable response:
 
 ```text
@@ -15,7 +16,7 @@ LogWatcher / SOC-Homelab
         -> verification and closure
 ```
 
-This is a portfolio concept implementation. It must not apply changes to a
+This is a simulation-bounded reference architecture. It must not apply changes to a
 real endpoint, Active Directory, network, cloud account, EDR, SIEM, or ITSM
 system.
 
@@ -31,7 +32,7 @@ system.
 - Dry-run and mock adapters that return deterministic results.
 - Before/after response evidence, audit events, and verification state.
 - Failure, timeout, retry, cancellation, and rollback demonstrations.
-- Portfolio documentation and automated tests.
+- Reference architecture documentation and automated tests.
 
 ### Explicitly out of scope
 
@@ -66,7 +67,7 @@ flowchart LR
         VFY["Independent verification\npass / fail"]
     end
 
-    subgraph Actions["Concept-only action plane"]
+    subgraph Actions["Simulated action plane"]
         P["Playbook registry"]
         M["Mock adapter\ndisable account"]
         I["Mock adapter\nisolate host"]
@@ -101,7 +102,7 @@ stateDiagram-v2
     PlaybookMatched --> ApprovalPending: action requires approval
     ApprovalPending --> Rejected: denied or expired
     ApprovalPending --> Approved: authorized approver
-    Approved --> DryRun: concept default
+    Approved --> DryRun: simulation default
     DryRun --> Executed: mock adapter returns success
     DryRun --> Failed: mock adapter returns failure
     Approved --> Cancelled: operator cancels
@@ -120,7 +121,7 @@ stateDiagram-v2
 
 ## 5. Component responsibilities
 
-| Component | Responsibility | Portfolio implementation |
+| Component | Responsibility | Reference implementation |
 |---|---|---|
 | Alert normalizer | Converts source-specific alerts into one contract | Pure Python, deterministic |
 | Ingestion boundary | Authentication, schema validation, size limits | Reuse SentinelGRC connector pattern |
@@ -162,7 +163,7 @@ Everything after normalization uses this shape:
 Required invariants:
 
 - `alert_id` is derived from stable source fields, not supplied actor fields.
-- `environment` must be `synthetic-lab` for the portfolio demo.
+- `environment` must be `synthetic-lab` for the simulation-only reference.
 - Unknown alert kinds are rejected or routed to manual review.
 - Replaying the same alert must not create a second open finding.
 - Raw payloads are treated as evidence, not as executable instructions.
@@ -250,7 +251,7 @@ verify(result) -> post-condition result
 rollback(result) -> rollback result, when supported
 ```
 
-The adapters must only mutate an in-memory or temporary portfolio fixture:
+The adapters must only mutate an in-memory or temporary synthetic fixture:
 
 - `MockDisableAccount` changes `enabled: true` to `enabled: false` in a
   synthetic identity store.
@@ -268,15 +269,15 @@ One response should produce a reviewable package containing:
 
 ```text
 response-package/
-??? alert.json
-??? finding.json
-??? playbook.json
-??? approval.json
-??? action-request.json
-??? action-result.json
-??? verification.json
-??? audit-events.jsonl
-??? SHA256SUMS.txt
+├── alert.json
+├── finding.json
+├── playbook.json
+├── approval.json
+├── action-request.json
+├── action-result.json
+├── verification.json
+├── audit-events.jsonl
+└── SHA256SUMS.txt
 ```
 
 Minimum audit events:
@@ -302,7 +303,7 @@ evidence.
 
 ## 11. Failure and safety scenarios
 
-The concept must demonstrate at least these cases:
+The simulation must demonstrate at least these cases:
 
 | Scenario | Expected behavior |
 |---|---|
@@ -320,21 +321,21 @@ The concept must demonstrate at least these cases:
 
 ## 12. Delivery phases
 
-### Phase A ? Contract and simulation foundation
+### Phase A — Contract and simulation foundation
 
 - Canonical alert, finding, playbook, approval, action, and evidence schemas.
 - Three mock adapters and synthetic stores.
 - Deterministic IDs and dry-run output.
 - Unit tests for validation and replay protection.
 
-### Phase B ? Governed orchestration
+### Phase B — Governed orchestration
 
 - Playbook matching.
 - Approval binding and separation-of-duties checks.
 - Job state machine with lease, retry, timeout, and cancellation.
 - Hash-chained response package.
 
-### Phase C ? Portfolio demonstration
+### Phase C — Hermetic lab verification
 
 - CLI or small UI showing the full lifecycle.
 - One-click scenario runner for brute-force, privilege escalation, and
@@ -344,7 +345,7 @@ The concept must demonstrate at least these cases:
 
 ## 13. Acceptance criteria
 
-The portfolio MVP is complete when it can demonstrate:
+The reference architecture is complete when it can demonstrate:
 
 - One LogWatcher alert becoming one SentinelGRC finding.
 - A duplicate replay creating zero duplicate findings.
@@ -357,9 +358,9 @@ The portfolio MVP is complete when it can demonstrate:
 - Every failure path ending in an auditable state.
 - No code path capable of reaching a real external control plane.
 
-## 14. Portfolio positioning
+## 14. Positioning
 
-The strongest interview story is:
+The core reference narrative is:
 
 > LogWatcher and SOC-Homelab detect suspicious activity. SentinelGRC turns
 > that observation into an owned, risk-assessed, approval-gated response.

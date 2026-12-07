@@ -718,7 +718,7 @@ class SecurityAssessmentTests(unittest.TestCase):
     def test_secret_scan_excludes_dependency_and_tool_cache_trees(self):
         excluded = (
             ".venv", "venv", "node_modules", ".mypy_cache",
-            ".pytest_cache", ".ruff_cache",
+            ".pytest_cache", ".ruff_cache", ".archify", "analysis",
         )
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

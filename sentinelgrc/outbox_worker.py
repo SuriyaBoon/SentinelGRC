@@ -30,7 +30,8 @@ def build_worker(settings: Settings, worker_id: str) -> OutboxWorker:
     database = Database(settings.database_url)
     if database.dialect == "postgresql":
         PostgresMigrationRunner(
-            database, str(Path(__file__).parent / "migrations" / "postgresql")
+            database,
+            str(Path(__file__).resolve().parent.parent / "migrations" / "postgresql"),
         ).apply()
     else:
         GovernanceCore(database=database)

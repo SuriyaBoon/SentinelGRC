@@ -106,7 +106,7 @@ Recovery must never edit database rows manually. A reviewed dead outbox item is
 requeued only with exact confirmation:
 
 ```powershell
-python outbox_worker.py `
+python -m sentinelgrc.outbox_worker `
   --requeue-outbox "<32-character-outbox-id>" `
   --confirm "REQUEUE OUTBOX <32-character-outbox-id>"
 ```
@@ -116,7 +116,7 @@ python outbox_worker.py `
 `security_alert.v1` is the canonical boundary for the first LogWatcher staging
 integration. The JSON schema is
 `schemas/security-alert.v1.schema.json`; runtime validation is implemented in
-`security_alert_contract.py`.
+`sentinelgrc/security_alert_contract.py`.
 
 The audited upstream revisions and the separate LogWatcher, JML-Automation,
 Mini-SOAR, and signed-event trust rules are recorded in

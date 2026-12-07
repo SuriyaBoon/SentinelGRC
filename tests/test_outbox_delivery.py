@@ -4,6 +4,7 @@ import time
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
 
 from sentinelgrc.governance_core import ActorContext, GovernanceCore
 from sentinelgrc.outbox_delivery import (
@@ -16,8 +17,9 @@ from sentinelgrc.outbox_delivery import (
     PermanentOutboxError,
     TransientOutboxError,
 )
-from sentinelgrc.outbox_worker import _run_worker_loop
+from sentinelgrc.outbox_worker import _run_worker_loop, build_worker
 from sentinelgrc.persistence import Database
+from sentinelgrc.production_contract import Settings
 
 
 class FailingPublisher:
@@ -239,6 +241,43 @@ class OutboxDeliveryTests(unittest.TestCase):
         queue.fail(item, PermanentOutboxError("invalid"), permanent=True, now=base + 1)
         queue.heartbeat("worker", now=base + 1)
         self.assertFalse(queue.ready(heartbeat_max_age=60, delivery_lag_max_age=300, now=base + 1))
+
+    def test_postgresql_worker_applies_repository_migrations(self):
+        repo_root = Path(__file__).resolve().parent.parent
+        expected = repo_root / "migrations" / "postgresql"
+        captured = {}
+
+        class FakeRunner:
+            def __init__(self, database, migrations_dir):
+                captured["database"] = database
+                captured["migrations_dir"] = migrations_dir
+
+            def apply(self):
+                return []
+
+        class ReadyPublisher:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def ready(self):
+                return True
+
+        fake_database = MagicMock()
+        fake_database.dialect = "postgresql"
+        settings = Settings(
+            environment="lab",
+            database_url="postgresql://sentinel@localhost:5432/sentinel",
+            outbox_dir=str(Path(self.temp.name) / "outbox"),
+        )
+        with (
+            patch("sentinelgrc.outbox_worker.Database", return_value=fake_database),
+            patch("sentinelgrc.outbox_worker.PostgresMigrationRunner", FakeRunner),
+            patch("sentinelgrc.outbox_worker.LocalOutboxPublisher", ReadyPublisher),
+        ):
+            worker = build_worker(settings, "worker")
+        self.assertIsInstance(worker, OutboxWorker)
+        self.assertEqual(captured["migrations_dir"], str(expected))
+        self.assertTrue(Path(captured["migrations_dir"]).is_dir())
 
     def test_azure_publisher_uses_stable_session_message_and_bounded_client(self):
         self.create("OUTBOX-AZURE")

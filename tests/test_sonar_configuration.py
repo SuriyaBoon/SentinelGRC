@@ -48,6 +48,8 @@ def _tracked_files() -> list[Path]:
             for path in ROOT.rglob("*")
             if path.is_file()
             and ".git" not in path.parts
+            and ".archify" not in path.parts
+            and "analysis" not in path.parts
             and "runtime" not in path.parts
             and "evidence-inbox" not in path.parts
             and "__pycache__" not in path.parts

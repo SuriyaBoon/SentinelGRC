@@ -2,7 +2,7 @@
 
 ## Implemented in this phase
 
-SentinelGRC now has a WSGI runtime entry point (`runtime_app:application`),
+SentinelGRC now has a WSGI runtime entry point (`sentinelgrc.runtime_app:application`),
 strict environment parsing, separate liveness and readiness responses, a pinned
 non-root container image, and a Linux container smoke test in CI.
 

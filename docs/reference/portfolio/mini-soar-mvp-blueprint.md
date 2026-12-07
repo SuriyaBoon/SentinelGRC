@@ -1,10 +1,10 @@
-# Mini-SOAR MVP Blueprint
+# Mini-SOAR Reference Blueprint
 
 ## Project name
 
 # Sentinel Mini-SOAR
 
-Concept-only security response orchestration that connects detection alerts to
+Simulation-bounded security response orchestration that connects detection alerts to
 governed, approval-driven, simulated response actions.
 
 ```text
@@ -19,7 +19,7 @@ Assure   = Independent verification and audit
 > An approval-driven security response orchestration platform for safe,
 > auditable incident handling.
 
-This is not an autonomous script that changes infrastructure. It demonstrates
+This is not an autonomous script that changes infrastructure. It shows
 how a SOC analyst moves from alert to response while preserving approval,
 separation of duties, idempotency, verification, failure recovery, and audit.
 
@@ -28,22 +28,22 @@ SIEM, email, or ticketing system is modified.
 
 ---
 
-# 1. MVP Scope
+# 1. Reference Scope
 
 ```text
 Alert
-? Normalize
-? Validate
-? Create Finding
-? Match Playbook
-? Risk / Treatment Decision
-? Analyst Approval
-? Build Response Plan
-? Dry-run Mock Action
-? Verify Simulated State
-? Evidence Package
-? Audit
-? Close
+-> Normalize
+-> Validate
+-> Create Finding
+-> Match Playbook
+-> Risk / Treatment Decision
+-> Analyst Approval
+-> Build Response Plan
+-> Dry-run Mock Action
+-> Verify Simulated State
+-> Evidence Package
+-> Audit
+-> Close
 ```
 
 ## In scope
@@ -81,7 +81,7 @@ flowchart TB
         SOC["SOC-Homelab\nElastic-style alert"]
     end
 
-    subgraph SOAR["Sentinel Mini-SOAR ? Concept Only"]
+    subgraph SOAR["Sentinel Mini-SOAR - Reference Design"]
         API["Alert Intake"]
         NORM["Normalizer"]
         VALIDATE["Schema / HMAC / Replay Validation"]
@@ -131,50 +131,50 @@ flowchart TB
 
 ```text
 LogWatcher detects Event 4625 failures
-? Normalize source IP, account, asset, and severity
-? Create or reassess finding
-? Match PB-BF-001
-? Propose mock disable-account + mock ticket actions
-? Security approver reviews exact action hash
-? Run MockDisableAccount in dry-run mode
-? Verify synthetic account state
-? Record evidence and close
+-> Normalize source IP, account, asset, and severity
+-> Create or reassess finding
+-> Match PB-BF-001
+-> Propose mock disable-account + mock ticket actions
+-> Security approver reviews exact action hash
+-> Run MockDisableAccount in dry-run mode
+-> Verify synthetic account state
+-> Record evidence and close
 ```
 
 ## Privilege-escalation response
 
 ```text
 Event 4672 alert arrives
-? Create critical finding
-? Match PB-PE-001
-? Require security-manager approval
-? Create mock incident ticket
-? Record analyst disposition and evidence
-? Verify independently
-? Close or return to manual review
+-> Create critical finding
+-> Match PB-PE-001
+-> Require security-manager approval
+-> Create mock incident ticket
+-> Record analyst disposition and evidence
+-> Verify independently
+-> Close or return to manual review
 ```
 
 ## Malware-like host isolation
 
 ```text
 Synthetic malware alert identifies a workstation
-? Validate asset context
-? Match PB-ML-001
-? Require security and asset-owner approval
-? Run MockIsolateHost against synthetic asset state
-? Verify network_state = isolated in mock store
-? Create mock ticket and evidence package
-? Close after independent verification
+-> Validate asset context
+-> Match PB-ML-001
+-> Require security and asset-owner approval
+-> Run MockIsolateHost against synthetic asset state
+-> Verify network_state = isolated in mock store
+-> Create mock ticket and evidence package
+-> Close after independent verification
 ```
 
 ## Unknown alert
 
 ```text
 Unsupported alert
-? No playbook match
-? Manual-review disposition
-? No adapter call
-? Preserve alert evidence
+-> No playbook match
+-> Manual-review disposition
+-> No adapter call
+-> Preserve alert evidence
 ```
 
 ---
@@ -316,11 +316,11 @@ stateDiagram-v2
 ```
 
 ```text
-???? Execute ???? Approved
-???? Execute ??? approval ??????????? action hash ???????
-???? Close ???? Verification Passed ???? manual disposition
-???? Replay ????????? finding/action ???
-???? Unsupported alert ????? adapter
+Never execute before Approved
+Never execute if approval is expired or action_hash mismatches
+Never close before Verification Passed or recorded manual disposition
+Never create a duplicate finding or action on replay
+Never invoke an adapter for an unsupported alert
 ```
 
 ---
@@ -393,10 +393,10 @@ previous_hash, event_hash, occurred_at
 | Policy Admin | Maintain versioned playbooks |
 
 ```text
-Risk owner ? Security approver
-Response worker ? Verifier
-Playbook admin ? approver for the same change
-Verifier ? closer when independent review is required
+Risk owner != Security approver
+Response worker != Verifier
+Playbook admin != approver for the same change
+Verifier != closer when independent review is required
 ```
 
 ---
@@ -436,14 +436,14 @@ Example result:
 }
 ```
 
-MVP supports dry-run only. A repeated action is idempotent, failed actions
+This reference supports dry-run only. A repeated action is idempotent, failed actions
 cannot close findings, and adapters cannot import real control-plane clients.
 
 ---
 
 # 10. Security Design
 
-The MVP contains no credentials or live integration code for AD, Windows
+This reference contains no credentials or live integration code for AD, Windows
 Firewall, EDR, cloud, Elastic/SIEM, Jira, ServiceNow, Slack, or SMTP.
 
 Input protections:
@@ -463,7 +463,7 @@ hostnames, absolute local paths, or runtime metadata.
 
 # 11. Evidence and Ticket Integration
 
-MVP uses local adapters:
+This reference uses local adapters:
 
 ```text
 Local JSON response package
@@ -473,30 +473,30 @@ SentinelGRC governance connector boundary
 
 ```text
 response-package/
-??? alert.json
-??? finding.json
-??? playbook.json
-??? approval.json
-??? response-plan.json
-??? action-result.json
-??? verification.json
-??? audit-events.jsonl
-??? SHA256SUMS.txt
+├── alert.json
+├── finding.json
+├── playbook.json
+├── approval.json
+├── response-plan.json
+├── action-result.json
+├── verification.json
+├── audit-events.jsonl
+└── SHA256SUMS.txt
 ```
 
 Relationship:
 
 ```text
 Detection Alert
-? SentinelGRC Finding
-? Approved Treatment
-? Mock Response Result
-? Verification Evidence
-? Governance Closure
+-> SentinelGRC Finding
+-> Approved Treatment
+-> Mock Response Result
+-> Verification Evidence
+-> Governance Closure
 ```
 
 Real EDR, AD, ITSM, SIEM, and cloud adapters are future design boundaries,
-not MVP implementation.
+not part of this reference implementation.
 
 ---
 
@@ -530,20 +530,20 @@ not MVP implementation.
 
 ---
 
-# 13. MVP Definition of Done
+# 13. Definition of Done
 
 ```text
 LogWatcher submits brute-force alert
-? Alert validates and normalizes
-? SentinelGRC creates one finding
-? PB-BF-001 is selected
-? Security approver approves exact plan
-? MockDisableAccount runs in dry-run mode
-? Synthetic account state changes
-? Independent verifier confirms post-condition
-? Mock ticket is updated
-? Evidence and audit package are produced
-? Finding closes
+-> Alert validates and normalizes
+-> SentinelGRC creates one finding
+-> PB-BF-001 is selected
+-> Security approver approves exact plan
+-> MockDisableAccount runs in dry-run mode
+-> Synthetic account state changes
+-> Independent verifier confirms post-condition
+-> Mock ticket is updated
+-> Evidence and audit package are produced
+-> Finding closes
 ```
 
 Must also prove that replay creates no duplicate action, unauthorized approval
@@ -557,31 +557,31 @@ infrastructure.
 
 ```text
 SentinelGRC/
-??? README.md
-??? docs/
-?   ??? mini-soar-blueprint.md
-?   ??? mini-soar-mvp-blueprint.md
-?   ??? mini-soar-runbook.md
-?   ??? mini-soar-demo-scenario.md
-??? response/
-?   ??? models.py
-?   ??? normalize.py
-?   ??? playbooks.py
-?   ??? approvals.py
-?   ??? planner.py
-?   ??? worker.py
-?   ??? adapters.py
-?   ??? verifier.py
-?   ??? evidence.py
-??? config/response-playbooks.json
-??? sample_data/
-?   ??? brute-force-alert.json
-?   ??? privilege-escalation-alert.json
-?   ??? malware-alert.json
-??? test_*.py
+├── README.md
+├── docs/
+│   ├── mini-soar-blueprint.md
+│   ├── mini-soar-mvp-blueprint.md
+│   ├── mini-soar-runbook.md
+│   └── mini-soar-demo-scenario.md
+├── response/
+│   ├── models.py
+│   ├── normalize.py
+│   ├── playbooks.py
+│   ├── approvals.py
+│   ├── planner.py
+│   ├── worker.py
+│   ├── adapters.py
+│   ├── verifier.py
+│   └── evidence.py
+├── config/response-playbooks.json
+├── sample_data/
+│   ├── brute-force-alert.json
+│   ├── privilege-escalation-alert.json
+│   └── malware-alert.json
+└── test_*.py
 ```
 
-No live endpoint adapter belongs in this MVP repository.
+No live endpoint adapter belongs in this reference repository.
 
 ---
 
@@ -602,7 +602,7 @@ No live endpoint adapter belongs in this MVP repository.
 13. Add privilege-escalation and malware-like scenarios.
 14. Add failure, security, and evidence tests.
 15. Add sanitized screenshots and demo runbook.
-16. Add SentinelGRC connector boundary and portfolio release tag.
+16. Add SentinelGRC connector boundary and ecosystem reference release tag.
 
 ---
 
@@ -634,17 +634,17 @@ SentinelGRC
 = Governance, ownership, approval, evidence, and closure
 
 Mini-SOAR
-= Concept-only response orchestration using mock adapters
+= Simulation-bounded response orchestration using mock adapters
 ```
 
 ## Summary
 
 ```text
 Detection
-? Governance Finding
-? Risk and Treatment Decision
-? Human Approval
-? Safe Simulated Response
-? Independent Verification
-? Auditable Closure
+-> Governance Finding
+-> Risk and Treatment Decision
+-> Human Approval
+-> Safe Simulated Response
+-> Independent Verification
+-> Auditable Closure
 ```

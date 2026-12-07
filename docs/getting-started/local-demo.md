@@ -14,8 +14,8 @@ code with Python 3.12.
 git clone https://github.com/SuriyaBoon/SentinelGRC.git
 cd SentinelGRC
 python --version
-python -m pip install --require-hashes --requirement requirements-hashed.txt
-python -m pip install --require-hashes --requirement requirements-assessment-hashed.txt
+python -m pip install --only-binary :all: --require-hashes --requirement requirements-hashed.txt
+python -m pip install --only-binary :all: --require-hashes --requirement requirements-assessment-hashed.txt
 New-Item -ItemType Directory -Force runtime | Out-Null
 ```
 
@@ -64,18 +64,18 @@ Run the exact same command a second time against the same database to test repla
 ```powershell
 python -m unittest discover -v -p "test_*.py"
 
-python audit_worker.py --max-items 100
+python -m sentinelgrc.audit_worker --max-items 100
 
 # Publish governance events to create-only local lab files
-python outbox_worker.py --max-items 100
+python -m sentinelgrc.outbox_worker --max-items 100
 
 # Explicit operator recovery for a reviewed dead-letter export
-python audit_worker.py `
+python -m sentinelgrc.audit_worker `
   --requeue-export "<32-character-export-id>" `
   --confirm "REQUEUE <32-character-export-id>"
 
 # Exact operator recovery for a reviewed broker-outbox dead letter
-python outbox_worker.py `
+python -m sentinelgrc.outbox_worker `
   --requeue-outbox "<32-character-outbox-id>" `
   --confirm "REQUEUE OUTBOX <32-character-outbox-id>"
 

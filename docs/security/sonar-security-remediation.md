@@ -30,7 +30,7 @@ decision and evidence.
 
 ## Trust-boundary changes
 
-- `path_security.py` is the single source of truth for local path, SQLite,
+- `sentinelgrc/path_security.py` is the single source of truth for local path, SQLite,
   and outbound URL validation.
 - Command-line values cannot select their own trust root. CLI entry points use
   the working directory established by the operator or orchestrator.
@@ -44,7 +44,7 @@ decision and evidence.
 
 ## Residual path and transport treatment
 
-- `sentinelgrc.load_json` now resolves every input through the configured
+- `sentinelgrc.posture_evaluator.load_json` now resolves every input through the configured
   runtime root immediately before reading. Traversal, absolute escape, symlink
   escape, unreadable files, invalid UTF-8, and invalid JSON fail closed.
 - `--allow-loopback-http` remains a lab interoperability exception. The server

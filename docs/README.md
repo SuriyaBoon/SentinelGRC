@@ -11,7 +11,7 @@ Start with [STATUS](STATUS.md). Guides describe capabilities and procedures; the
 | [operations](operations/README.md) | Runtime recovery and operator runbooks |
 | [security](security/README.md) | Assessment and reviewed security decisions |
 | [roadmap](roadmap/README.md) | Historical design milestones, not current completion claims |
-| [reference/portfolio](reference/portfolio/README.md) | Adjacent Mini-SOAR concepts, outside the SentinelGRC runtime |
+| [reference/portfolio](reference/portfolio/README.md) | Adjacent Mini-SOAR simulation-bounded reference designs, outside the SentinelGRC runtime |
 | [evidence](evidence/README.md) | Version-bound historical/synthetic proof; preserved in place |
 | [maintenance](maintenance/repository-organization.md) | Layout decisions and cleanup boundary |
 

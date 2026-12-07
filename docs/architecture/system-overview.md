@@ -2,7 +2,7 @@
 
 ## How it works
 
-`security_pack.py` and `security_event_connector.py` normalize control observations or alerts. `GovernanceCore` owns the relational finding lifecycle. The HTTP adapter authenticates a human actor through the local identity store; agent ingestion uses HMAC-backed agent keys and persistent replay state. Reports, queues, and audit/evidence records are outputs of the workflow rather than sources of authority.
+`sentinelgrc/security_pack.py` and `sentinelgrc/security_event_connector.py` normalize control observations or alerts. `GovernanceCore` owns the relational finding lifecycle. The HTTP adapter authenticates a human actor through the local identity store; agent ingestion uses HMAC-backed agent keys and persistent replay state. Reports, queues, and audit/evidence records are outputs of the workflow rather than sources of authority.
 
 ```mermaid
 flowchart LR
@@ -45,7 +45,7 @@ flowchart LR
 
 ### Finding lifecycle
 
-The lifecycle is enforced by `governance_core.py`. A risk owner cannot approve their own finding, and an implementer or evidence submitter cannot verify the same finding.
+The lifecycle is enforced by `sentinelgrc/governance_core.py`. A risk owner cannot approve their own finding, and an implementer or evidence submitter cannot verify the same finding.
 
 ```mermaid
 stateDiagram-v2
@@ -68,7 +68,7 @@ The normal remediation path is `Open` through `Closed`. A failed independent che
 
 ### Alert intake and idempotent replay
 
-`connectors.py`, `security_event_connector.py`, and `GovernanceCore.upsert_finding()` separate a newly observed alert from a replay. The event identity includes its source, so two sources can use the same event identifier without being treated as the same event.
+`sentinelgrc/connectors.py`, `sentinelgrc/security_event_connector.py`, and `GovernanceCore.upsert_finding()` separate a newly observed alert from a replay. The event identity includes its source, so two sources can use the same event identifier without being treated as the same event.
 
 ```mermaid
 flowchart LR
@@ -104,7 +104,7 @@ This flow is implemented for the local lab using per-agent key lifecycle and SQL
 
 ### Background worker and recovery path
 
-`scripts/pipeline_worker.py` keeps ingestion responsive by processing inbox files through `job_queue.py`. A worker owns a job only while its lease is valid; a stale worker cannot later mark a reclaimed job complete or failed.
+`scripts/pipeline_worker.py` keeps ingestion responsive by processing inbox files through `sentinelgrc/job_queue.py`. A worker owns a job only while its lease is valid; a stale worker cannot later mark a reclaimed job complete or failed.
 
 ```mermaid
 flowchart LR
@@ -118,7 +118,7 @@ flowchart LR
     C -->|"Lease expires"| Q
 ```
 
-The queue provides local retry, lease, and dead-letter behaviour for a concept environment. It is not a managed message broker and should not be used as the production queue.
+The queue provides local retry, lease, and dead-letter behaviour for a local lab runtime. It is not a managed message broker and should not be used as the production queue.
 
 ### Evidence and audit integrity
 
@@ -157,9 +157,9 @@ user-assigned managed identity. The stable `outbox_id` is the broker
 allows duplicate detection and preserves per-finding publish order without
 making Service Bus authoritative for governance state.
 
-### Connected portfolio boundaries
+### Connected upstream ecosystem boundaries
 
-The repository has two narrow portfolio bridges. They feed SentinelGRC as evidence sources but do not import external code, operate external systems, or turn SentinelGRC into a response platform.
+The repository has two narrow bounded read-only bridges. They feed SentinelGRC as evidence sources but do not import external code, operate external systems, or turn SentinelGRC into a response platform.
 
 ```mermaid
 flowchart LR
@@ -175,11 +175,11 @@ The JML bridge requires a closed request and a passing verification record. The 
 
 ### Connected systems map
 
-This is the single map for the three connected portfolio systems. **LogWatcher** provides a validated synthetic alert fixture. **JML-Automation** is read through SQLite in read-only mode. **Mini-SOAR** provides only closed, independently verified `synthetic-lab` evidence. SentinelGRC is the common governance and evidence sink; none of these connections can change the source system.
+This is the single map for the three connected upstream ecosystem systems. **LogWatcher** provides a validated synthetic alert fixture. **JML-Automation** is read through SQLite in read-only mode. **Mini-SOAR** provides only closed, independently verified `synthetic-lab` evidence. SentinelGRC is the common governance and evidence sink; none of these connections can change the source system.
 
 ```mermaid
 flowchart LR
-    subgraph Sources["Connected portfolio systems"]
+    subgraph Sources["Connected upstream ecosystem systems"]
         LW["LogWatcher"]
         JML["JML-Automation"]
         MS["Mini-SOAR"]
@@ -207,4 +207,4 @@ flowchart LR
     IN --> FI --> GO --> AU
 ```
 
-The three paths differ in their trust condition, but converge only after validation and stable-identity handling. The LogWatcher path has tracked concept proof of first ingestion and replay. The JML and Mini-SOAR paths are covered by local bridge tests. All three remain portfolio integrations, not live production connectors.
+The three paths differ in their trust condition, but converge only after validation and stable-identity handling. The LogWatcher path has tracked hermetic lab verification of first ingestion and replay. The JML and Mini-SOAR paths are covered by local bridge tests. All three remain bounded read-only ecosystem integrations, not live production connectors.

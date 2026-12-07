@@ -50,12 +50,14 @@ LIVE_CONTROLS = (
 )
 TEXT_SUFFIXES = {".py", ".ps1", ".json", ".yml", ".yaml", ".md", ".bicep", ".txt"}
 SCAN_EXCLUDED_PARTS = {
+    ".archify",
     ".git",
     ".mypy_cache",
     ".pytest_cache",
     ".ruff_cache",
     ".venv",
     "__pycache__",
+    "analysis",
     "evidence-inbox",
     "node_modules",
     "runtime",

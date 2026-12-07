@@ -1,11 +1,14 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import MagicMock, patch
 
 from sentinelgrc.audit_archive import AuditArchiveError, LocalAuditArchive
 from sentinelgrc.audit_delivery import AuditExportQueue, AuditExportWorker
+from sentinelgrc.audit_worker import build_worker
 from sentinelgrc.governance_core import ActorContext, GovernanceCore
 from sentinelgrc.persistence import Database
+from sentinelgrc.production_contract import Settings
 
 
 class FailingArchive:
@@ -110,6 +113,43 @@ class AuditDeliveryTests(unittest.TestCase):
             )
         )
         self.assertEqual(queue.metrics(), {"archived": 0, "pending": 1, "dead": 0})
+
+    def test_postgresql_worker_applies_repository_migrations(self):
+        repo_root = Path(__file__).resolve().parent.parent
+        expected = repo_root / "migrations" / "postgresql"
+        captured = {}
+
+        class FakeRunner:
+            def __init__(self, database, migrations_dir):
+                captured["database"] = database
+                captured["migrations_dir"] = migrations_dir
+
+            def apply(self):
+                return []
+
+        class ReadyArchive:
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def ready(self):
+                return True
+
+        fake_database = MagicMock()
+        fake_database.dialect = "postgresql"
+        settings = Settings(
+            environment="lab",
+            database_url="postgresql://sentinel@localhost:5432/sentinel",
+            audit_dir=str(Path(self.temp.name) / "archive"),
+        )
+        with (
+            patch("sentinelgrc.audit_worker.Database", return_value=fake_database),
+            patch("sentinelgrc.audit_worker.PostgresMigrationRunner", FakeRunner),
+            patch("sentinelgrc.audit_worker.LocalAuditArchive", ReadyArchive),
+        ):
+            worker = build_worker(settings, "worker")
+        self.assertIsInstance(worker, AuditExportWorker)
+        self.assertEqual(captured["migrations_dir"], str(expected))
+        self.assertTrue(Path(captured["migrations_dir"]).is_dir())
 
     def test_later_event_waits_for_prior_event_of_same_finding(self):
         self.create("AUDIT-4")

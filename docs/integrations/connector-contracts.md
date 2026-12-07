@@ -29,7 +29,7 @@ implement the same rule.
 
 ### LogWatcher security alerts
 
-`schemas/security-alert.v1.schema.json` and `security_alert_contract.py` share
+`schemas/security-alert.v1.schema.json` and `sentinelgrc/security_alert_contract.py` share
 the same canonical text, RFC3339 timestamp, evidence-reference, identifier,
 kind, severity, and event-code rules. Runtime normalization converts valid
 offset timestamps to UTC. Control characters, boundary whitespace, malformed

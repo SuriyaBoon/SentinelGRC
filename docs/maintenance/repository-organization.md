@@ -39,3 +39,13 @@ Local success does not replace new remote CI or authorize push/merge.
 - The first full run found two stale Sonar evidence paths; the registry paths were corrected and the complete suite rerun. Review ownership, rationale and expiry were not changed.
 - Existing evidence payloads/checksum manifests, SQL migrations and Docker image manifests remain unchanged.
 - Fresh remote CI/Sonar and container execution are not claimed for this branch until publication and verification.
+
+## Follow-up — 2026-12-08 (T-10 package relocation)
+
+The earlier "deliberately retained" note above described the state before the packaging
+migration. A subsequent change relocated all root Python modules into the `sentinelgrc/` runtime
+package and the `assurance/` pre-live/staging package, leaving **zero `.py` files at the repository
+root** (permanently enforced by `tests/test_repository_layout.py`). The `Dockerfile` now copies
+`sentinelgrc/` as a directory, `docker_image_manifest.txt`, CI workflows, `infra/azure/main.bicep`
+and path-asserting tests were updated together, and the full suite passed on the package-organized
+tree. No historical evidence, SQL migration or security decision was modified by that follow-up.

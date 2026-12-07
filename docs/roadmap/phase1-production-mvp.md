@@ -1,4 +1,4 @@
-# Phase 1 Production MVP status
+# Phase 1 pre-production baseline status
 
 ## Locked scope
 
@@ -9,7 +9,7 @@ Finding -> Risk -> Treatment -> Approval -> Action
 
 Privacy, BCM, full ITSM, multi-tenant, committee quorum and full framework implementations remain outside this phase.
 
-## Production-MVP repository capabilities
+## Pre-production repository capabilities
 
 - Versioned SQLite migrations with checksums in schema_migrations.
 - Relational workflow records for findings, risks, treatments, approvals, actions, evidence, verification and closure.
@@ -30,7 +30,7 @@ Lab/compatibility mode:
 $env:SENTINEL_STORAGE = "legacy"
 python -m scripts.pipeline run ...
 
-Production-MVP SQLite mode:
+Pre-production SQLite mode:
 
 $env:SENTINEL_STORAGE = "governance"
 $env:SENTINEL_GOVERNANCE_DB = "runtime/governance.db"
@@ -40,4 +40,4 @@ The JSON files remain export artifacts for compatibility. A failed GovernanceCor
 
 ## Exit boundary
 
-This is a repository-level Production MVP. A real production release still requires external PostgreSQL, OIDC/SSO and MFA, WAF/TLS, durable queue, encrypted evidence/object storage, immutable audit archive, monitoring, backup/restore and security assessment.
+This is a repository-level pre-production baseline, not a live deployment. A real production release still requires external PostgreSQL, OIDC/SSO and MFA, WAF/TLS, durable queue, encrypted evidence/object storage, immutable audit archive, monitoring, backup/restore and security assessment, and the eight live gates remain `0/8` (`NO_GO_PENDING_LIVE_EVIDENCE`).

@@ -286,7 +286,7 @@ From an approved private-network execution point, validate:
   and settles only the exact approved synthetic active-queue or DLQ message,
   including exact dead-letter reason and description;
 - evidence and audit objects are accessible only through managed identity;
-- `python audit_worker.py --max-items 100` drains synthetic audit exports in
+- `python -m sentinelgrc.audit_worker --max-items 100` drains synthetic audit exports in
   event order, replay creates no duplicate object, and retry/dead-letter
   metrics are retained;
 - the audit immutability policy remains unlocked during validation and is

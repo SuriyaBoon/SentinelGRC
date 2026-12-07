@@ -1,6 +1,6 @@
 # Enterprise governance lifecycle
 
-SentinelGRC is organized as one governance core with domain packs. The current security pack evaluates Windows posture and AD access review; `governance_core.py` supplies the common finding lifecycle that future privacy, BCM, vendor, cloud, and data packs can reuse.
+SentinelGRC is organized as one governance core with domain packs. The current security pack evaluates Windows posture and AD access review; `sentinelgrc/governance_core.py` supplies the common finding lifecycle that future privacy, BCM, vendor, cloud, and data packs can reuse.
 
 ## Definition of done
 

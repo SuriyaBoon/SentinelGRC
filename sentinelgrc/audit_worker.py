@@ -24,7 +24,7 @@ def build_worker(settings: Settings, worker_id: str) -> AuditExportWorker:
     if database.dialect == "postgresql":
         PostgresMigrationRunner(
             database,
-            str(Path(__file__).parent / "migrations" / "postgresql"),
+            str(Path(__file__).resolve().parent.parent / "migrations" / "postgresql"),
         ).apply()
     else:
         GovernanceCore(database=database)

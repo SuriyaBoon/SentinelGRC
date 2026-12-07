@@ -1,6 +1,6 @@
 # Enterprise deployment boundary
 
-SentinelGRC is a security governance reference implementation. The code is designed to be extended into an enterprise service, but a GitHub repository alone cannot provide production identity, network, storage, or operational ownership.
+SentinelGRC is a pre-production enterprise security governance and assurance platform. The code is designed to be extended into a live enterprise service, but a GitHub repository alone cannot provide production identity, network, storage, or operational ownership, so live cloud gates remain `0/8` (`NO_GO_PENDING_LIVE_EVIDENCE`).
 
 ## Required production controls
 

@@ -4,9 +4,9 @@ Design reference only, not a SentinelGRC runtime feature or validated live integ
 
 ### Mini-SOAR blueprint appendix
 
-The next six diagrams are the remaining Mermaid diagrams from the Mini-SOAR design documents. They describe a **separate concept-only response layer** that can feed evidence back into SentinelGRC. They do not represent an implemented live response service in this repository: all action adapters and target stores below are synthetic or mock by design.
+The next six diagrams are the remaining Mermaid diagrams from the Mini-SOAR design documents. They describe a **separate simulation-bounded reference layer** that can feed evidence back into SentinelGRC. They do not represent an implemented live response service in this repository: all action adapters and target stores below are synthetic or mock by design.
 
-#### Mini-SOAR concept architecture
+#### Mini-SOAR reference architecture
 
 This diagram shows the proposed boundary from synthetic detections through approval, mock response actions, evidence, and re-verification. The SentinelGRC governance plane remains the system of record for the finding and its decision trail.
 
@@ -32,7 +32,7 @@ flowchart LR
         I["Independent verification"]
     end
 
-    subgraph Actions["Concept-only action plane"]
+    subgraph Actions["Simulated action plane"]
         P["Playbook registry"]
         M["Mock disable-account action"]
         H["Mock isolate-host action"]
@@ -69,7 +69,7 @@ stateDiagram-v2
     PlaybookMatched --> ApprovalPending: action requires approval
     ApprovalPending --> Rejected: denied or expired
     ApprovalPending --> Approved: authorised approver
-    Approved --> DryRun: concept default
+    Approved --> DryRun: simulation default
     DryRun --> Executed: mock action succeeds
     DryRun --> Failed: mock action fails
     Approved --> Cancelled: operator cancels
@@ -103,7 +103,7 @@ flowchart TB
         SC["SOC Homelab alert fixture"]
     end
 
-    subgraph SOAR["Mini-SOAR concept only"]
+    subgraph SOAR["Mini-SOAR - Reference Design"]
         API["Alert intake"]
         NO["Normalizer"]
         VA["Schema HMAC and replay validation"]
@@ -252,4 +252,4 @@ flowchart LR
     MO --> EV --> SG
 ```
 
-In short: LogWatcher and SOC-Homelab are detection concepts, SentinelGRC is the governance and evidence sink, and Mini-SOAR remains a proposed mock-response concept. No diagram in this section authorises a real identity, endpoint, network, cloud, or ticketing action.
+In short: LogWatcher and SOC-Homelab are detection reference designs, SentinelGRC is the governance and evidence sink, and Mini-SOAR remains a simulation-bounded reference architecture. No diagram in this section authorises a real identity, endpoint, network, cloud, or ticketing action.

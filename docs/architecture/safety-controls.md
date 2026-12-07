@@ -7,7 +7,7 @@ The following guardrails are implemented in code and covered by tests:
 - **Server-derived human actor:** `GovernanceApi` rejects actor fields in request bodies. Lab mode resolves hashed API keys through `HumanIdentityStore`; staging verifies OIDC tokens before mapping claims to an actor.
 - **OIDC fail-closed verification:** staging accepts only RS256 bearer tokens with a trusted `kid`, valid signature, issuer, audience, tenant, time claims, and exactly one configured Sentinel role. JWKS retrieval is HTTPS-only, bounded, cached, and protected from unknown-key refresh flooding.
 - **Role-gated workflow:** only specified roles can assess, approve, verify, or close a finding; self-approval and self-verification are rejected in `GovernanceCore`.
-- **Agent authentication and replay protection:** `scripts/ingestion_api.py`, `scripts/agent_keys.py`, and `state_store.py` validate HMAC-backed agent identity, nonces, and payload hashes.
+- **Agent authentication and replay protection:** `scripts/ingestion_api.py`, `scripts/agent_keys.py`, and `sentinelgrc/state_store.py` validate HMAC-backed agent identity, nonces, and payload hashes.
 - **Idempotent finding identity:** repeated LogWatcher alerts and bridged evidence reassess the same finding rather than creating duplicates.
 - **Integrity records:** governance events are hash chained in a deterministic per-finding sequence; submitted evidence is SHA-256 hashed.
 - **Evidence object boundary:** lab evidence uses server-generated content-addressed paths. Staging uses create-only Azure Blob writes through a user-assigned managed identity and commits governance metadata only after read-after-write integrity verification.

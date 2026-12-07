@@ -13,4 +13,4 @@ SentinelGRC is production-ready only after the following gates are satisfied in 
 9. Enable metrics, traces, health/readiness probes and alerting.
 10. Run dependency, vulnerability, security and penetration tests.
 
-The repository's `deployment_contract.py` fails readiness when required controls are absent. The lab SQLite implementation remains useful for repeatable tests and portfolio demonstration; it is not a substitute for the production controls above.
+The repository's `sentinelgrc/deployment_contract.py` fails readiness when required controls are absent. The lab SQLite implementation remains useful for repeatable tests and hermetic lab verification; it is not a substitute for the production controls above.
