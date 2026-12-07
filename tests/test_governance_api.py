@@ -2,9 +2,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from governance_api import GovernanceApi
-from governance_core import GovernanceCore
-from human_identity import HumanIdentityStore
+from sentinelgrc.governance_api import GovernanceApi
+from sentinelgrc.governance_core import GovernanceCore
+from sentinelgrc.human_identity import HumanIdentityStore
 
 
 class GovernanceApiTests(unittest.TestCase):

@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 from scripts.bridge_jml import run_jml_bridge
-from state_store import SQLiteStateStore
+from sentinelgrc.state_store import SQLiteStateStore
 
 
 SCHEMA = """

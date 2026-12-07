@@ -1,6 +1,6 @@
 import unittest
 
-from security_event_connector import normalize_security_event
+from sentinelgrc.security_event_connector import normalize_security_event
 
 
 class SecurityEventConnectorTests(unittest.TestCase):
@@ -17,7 +17,7 @@ class SecurityEventConnectorTests(unittest.TestCase):
         self.assertEqual(first["control_id"], "SEC-AUTH-001")
 
     def test_logwatcher_alert_becomes_one_business_finding(self):
-        from security_event_connector import normalize_logwatcher_alert
+        from sentinelgrc.security_event_connector import normalize_logwatcher_alert
         alert = {
             "kind": "brute_force", "severity": "high",
             "message": "5 failed logons from 203.0.113.45",

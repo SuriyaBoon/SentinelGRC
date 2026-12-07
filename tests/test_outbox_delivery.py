@@ -5,8 +5,8 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from governance_core import ActorContext, GovernanceCore
-from outbox_delivery import (
+from sentinelgrc.governance_core import ActorContext, GovernanceCore
+from sentinelgrc.outbox_delivery import (
     AzureServiceBusPublisher,
     GovernanceOutboxQueue,
     LocalOutboxPublisher,
@@ -16,8 +16,8 @@ from outbox_delivery import (
     PermanentOutboxError,
     TransientOutboxError,
 )
-from outbox_worker import _run_worker_loop
-from persistence import Database
+from sentinelgrc.outbox_worker import _run_worker_loop
+from sentinelgrc.persistence import Database
 
 
 class FailingPublisher:

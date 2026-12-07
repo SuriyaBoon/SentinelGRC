@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from connectors import (
+from sentinelgrc.connectors import (
     ConnectorEventConflictError,
     ConnectorEventStore,
     ingest_event,

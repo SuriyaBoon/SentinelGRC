@@ -4,7 +4,7 @@ try:
     from cryptography.exceptions import InvalidSignature
     from cryptography.hazmat.primitives import hashes
     from cryptography.hazmat.primitives.asymmetric import padding, rsa
-    from crypto_agility import (
+    from sentinelgrc.crypto_agility import (
         CryptoCapabilities,
         CryptoPolicy,
         CryptoPolicyError,
@@ -17,14 +17,14 @@ else:
 
 try:
     from cryptography.exceptions import InvalidTag
-    from evidence_crypto import CobblestoneEvidenceCrypto
+    from sentinelgrc.evidence_crypto import CobblestoneEvidenceCrypto
 except (ImportError, ModuleNotFoundError):
     COBBLESTONE_AVAILABLE = False
 else:
     COBBLESTONE_AVAILABLE = True
 
 try:
-    from x509_verifier import X509TrustConfig, X509VerificationAdapter
+    from sentinelgrc.x509_verifier import X509TrustConfig, X509VerificationAdapter
 except (ImportError, ModuleNotFoundError):
     X509_VERIFICATION_AVAILABLE = False
 else:

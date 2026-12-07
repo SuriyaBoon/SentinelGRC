@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from job_queue import SQLiteJobQueue
+from sentinelgrc.job_queue import SQLiteJobQueue
 from scripts import agent_keys, ingestion_api, pipeline, pipeline_worker
 from scripts.path_policy import (
     load_json_under_root,
@@ -13,7 +13,7 @@ from scripts.path_policy import (
     validate_evidence_id,
     write_text_under_root,
 )
-from state_store import DEFAULT_STATE_DB, SQLiteStateStore
+from sentinelgrc.state_store import DEFAULT_STATE_DB, SQLiteStateStore
 
 
 class RuntimePathPolicyTests(unittest.TestCase):

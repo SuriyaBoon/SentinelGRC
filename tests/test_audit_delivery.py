@@ -2,10 +2,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from audit_archive import AuditArchiveError, LocalAuditArchive
-from audit_delivery import AuditExportQueue, AuditExportWorker
-from governance_core import ActorContext, GovernanceCore
-from persistence import Database
+from sentinelgrc.audit_archive import AuditArchiveError, LocalAuditArchive
+from sentinelgrc.audit_delivery import AuditExportQueue, AuditExportWorker
+from sentinelgrc.governance_core import ActorContext, GovernanceCore
+from sentinelgrc.persistence import Database
 
 
 class FailingArchive:

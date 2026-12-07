@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from migration_runner import MigrationRunner, PostgresMigrationRunner
+from sentinelgrc.migration_runner import MigrationRunner, PostgresMigrationRunner
 
 
 class _FakePostgresConnection:

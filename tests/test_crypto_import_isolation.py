@@ -7,7 +7,7 @@ import unittest
 class CryptoImportIsolationTests(unittest.TestCase):
     def test_oidc_core_does_not_import_disabled_optional_adapters(self):
         code=(
-            "import sys; import oidc_auth; "
+            "import sys; import sentinelgrc.oidc_auth; "
             "assert 'cryptography.cobblestone' not in sys.modules; "
             "assert 'cryptography.x509.verification' not in sys.modules"
         )

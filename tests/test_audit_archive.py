@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from audit_archive import (
+from sentinelgrc.audit_archive import (
     ARCHIVE_INTEGRITY_ERROR,
     AuditArchiveError,
     AuditArchiveIntegrityError,
@@ -15,7 +15,7 @@ from audit_archive import (
     MemoryAuditArchive,
     serialize_event,
 )
-from audit_log import canonical_json
+from sentinelgrc.audit_log import canonical_json
 
 
 class ProviderError(Exception):
@@ -412,7 +412,7 @@ class AuditArchiveTests(unittest.TestCase):
         )
 
     def test_azure_adapter_has_no_developer_or_shared_key_fallback(self):
-        source = Path("audit_archive.py").read_text(encoding="utf-8")
+        source = Path("sentinelgrc/audit_archive.py").read_text(encoding="utf-8")
         self.assertIn("ManagedIdentityCredential", source)
         self.assertNotIn("DefaultAzureCredential", source)
         self.assertNotIn("from_connection_string", source)

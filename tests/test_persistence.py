@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import Mock
-from persistence import Database, DatabaseConnection, normalize_postgres_url
+from sentinelgrc.persistence import Database, DatabaseConnection, normalize_postgres_url
 class DatabaseReadinessTests(unittest.TestCase):
     def test_postgres_url_normalization_preserves_supported_schemes(self):
         self.assertEqual(

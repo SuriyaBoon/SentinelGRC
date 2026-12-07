@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import sentinelgrc
+from sentinelgrc import posture_evaluator as sentinelgrc
 
 
 class SentinelGRCTests(unittest.TestCase):

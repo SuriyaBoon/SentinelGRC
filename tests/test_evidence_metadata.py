@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from evidence_metadata import EvidenceMetadataStore
+from sentinelgrc.evidence_metadata import EvidenceMetadataStore
 
 
 class EvidenceMetadataTests(unittest.TestCase):

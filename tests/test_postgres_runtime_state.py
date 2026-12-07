@@ -5,14 +5,14 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
-from audit_archive import MemoryAuditArchive
-from audit_delivery import AuditExportQueue, AuditExportWorker
-from outbox_delivery import OutboxMessage, PublishReceipt
-from connectors import ConnectorEventConflictError, ingest_event, sign_event
-from governance_core import ActorContext, GovernanceCore
-from migration_runner import PostgresMigrationRunner
-from persistence import Database
-from postgres_runtime_state import (
+from sentinelgrc.audit_archive import MemoryAuditArchive
+from sentinelgrc.audit_delivery import AuditExportQueue, AuditExportWorker
+from sentinelgrc.outbox_delivery import OutboxMessage, PublishReceipt
+from sentinelgrc.connectors import ConnectorEventConflictError, ingest_event, sign_event
+from sentinelgrc.governance_core import ActorContext, GovernanceCore
+from sentinelgrc.migration_runner import PostgresMigrationRunner
+from sentinelgrc.persistence import Database
+from sentinelgrc.postgres_runtime_state import (
     GovernanceOutbox,
     PostgresConnectorEventStore,
     PostgresJobQueue,

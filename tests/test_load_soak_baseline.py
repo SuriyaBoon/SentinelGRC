@@ -9,7 +9,7 @@ import unittest
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
-from load_soak_baseline import (
+from assurance.load_soak_baseline import (
     LoadSoakProfile,
     _run_operations,
     collect_load_soak_evidence,
@@ -61,8 +61,8 @@ class LoadSoakBaselineTests(unittest.TestCase):
             duration_seconds=0.25,
         )
         core = mock.Mock()
-        with mock.patch("load_soak_baseline.time.perf_counter", return_value=0.0):
-            with mock.patch("load_soak_baseline.time.sleep") as sleep:
+        with mock.patch("assurance.load_soak_baseline.time.perf_counter", return_value=0.0):
+            with mock.patch("assurance.load_soak_baseline.time.sleep") as sleep:
                 latencies, errors = _run_operations(core, profile)
         sleep.assert_called_once_with(0.25)
         core.upsert_finding.assert_called_once()
@@ -176,7 +176,7 @@ class LoadSoakBaselineTests(unittest.TestCase):
     def test_tracing_is_restored_when_collection_raises(self):
         self.assertFalse(tracemalloc.is_tracing())
         profile = self.profile()
-        with mock.patch("load_soak_baseline._run_operations", side_effect=RuntimeError("stop")):
+        with mock.patch("assurance.load_soak_baseline._run_operations", side_effect=RuntimeError("stop")):
             with self.assertRaisesRegex(RuntimeError, "stop"):
                 collect_load_soak_evidence(profile, SOURCE_COMMIT)
         self.assertFalse(tracemalloc.is_tracing())
@@ -198,7 +198,7 @@ class LoadSoakBaselineTests(unittest.TestCase):
                 "missing": 0, "unexpected": 0, "mismatched": 0,
                 "expected_sha256": "a" * 64, "observed_sha256": "a" * 64},
         }
-        from load_soak_baseline import _evaluate_gates
+        from assurance.load_soak_baseline import _evaluate_gates
         self.assertTrue(all(_evaluate_gates(metrics, profile).values()))
     def test_cli_writes_only_the_fixed_sanitized_output(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -252,7 +252,7 @@ class LoadSoakBaselineTests(unittest.TestCase):
         self.assertFalse(payload["document"]["gates"]["throughput_threshold_met"])
 
     def test_successful_acks_do_not_hide_wrong_sink_payloads(self):
-        from outbox_delivery import MemoryOutboxPublisher
+        from sentinelgrc.outbox_delivery import MemoryOutboxPublisher
 
         class CorruptingPublisher(MemoryOutboxPublisher):
             def publish(self, message):
@@ -260,7 +260,7 @@ class LoadSoakBaselineTests(unittest.TestCase):
                 self.messages[message.message_id] = b"different logical payload"
                 return receipt
 
-        with mock.patch("load_soak_baseline.MemoryOutboxPublisher", CorruptingPublisher):
+        with mock.patch("assurance.load_soak_baseline.MemoryOutboxPublisher", CorruptingPublisher):
             envelope = collect_load_soak_evidence(self.profile(), SOURCE_COMMIT)
         document = validate_load_soak_evidence(envelope)["document"]
         self.assertEqual(document["metrics"]["delivered_events"], 24)
@@ -269,7 +269,7 @@ class LoadSoakBaselineTests(unittest.TestCase):
         self.assertEqual(document["decision"], "NO_GO")
 
     def test_same_count_wrong_message_ids_fails(self):
-        from outbox_delivery import MemoryOutboxPublisher
+        from sentinelgrc.outbox_delivery import MemoryOutboxPublisher
 
         class RelabelingPublisher(MemoryOutboxPublisher):
             def publish(self, message):
@@ -277,7 +277,7 @@ class LoadSoakBaselineTests(unittest.TestCase):
                 self.messages["wrong-" + message.message_id] = self.messages.pop(message.message_id)
                 return receipt
 
-        with mock.patch("load_soak_baseline.MemoryOutboxPublisher", RelabelingPublisher):
+        with mock.patch("assurance.load_soak_baseline.MemoryOutboxPublisher", RelabelingPublisher):
             envelope = collect_load_soak_evidence(self.profile(), SOURCE_COMMIT)
         document = validate_load_soak_evidence(envelope)["document"]
         result = document["metrics"]["delivery_reconciliation"]
@@ -287,13 +287,13 @@ class LoadSoakBaselineTests(unittest.TestCase):
         self.assertEqual(document["decision"], "NO_GO")
 
     def test_ack_without_persisting_to_sink_fails(self):
-        from outbox_delivery import MemoryOutboxPublisher, PublishReceipt
+        from sentinelgrc.outbox_delivery import MemoryOutboxPublisher, PublishReceipt
 
         class DiscardingPublisher(MemoryOutboxPublisher):
             def publish(self, message):
                 return PublishReceipt(message.message_id)
 
-        with mock.patch("load_soak_baseline.MemoryOutboxPublisher", DiscardingPublisher):
+        with mock.patch("assurance.load_soak_baseline.MemoryOutboxPublisher", DiscardingPublisher):
             envelope = collect_load_soak_evidence(self.profile(), SOURCE_COMMIT)
         document = validate_load_soak_evidence(envelope)["document"]
         self.assertEqual(document["metrics"]["delivered_events"], 24)

@@ -6,7 +6,7 @@ import argparse
 import json
 from pathlib import Path
 
-from load_soak_baseline import LoadSoakProfile, collect_load_soak_evidence, validate_load_soak_evidence
+from assurance.load_soak_baseline import LoadSoakProfile, collect_load_soak_evidence, validate_load_soak_evidence
 from scripts.path_policy import write_text_under_root
 
 

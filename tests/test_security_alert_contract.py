@@ -3,12 +3,12 @@ import json
 import unittest
 from pathlib import Path
 
-from contract_validation import (
+from sentinelgrc.contract_validation import (
     CANONICAL_TEXT_PATTERN,
     EVIDENCE_REFERENCE_PATTERN,
     RFC3339_PATTERN,
 )
-from security_alert_contract import ALLOWED_FIELDS, REQUIRED_FIELDS, normalize_security_alert_v1
+from sentinelgrc.security_alert_contract import ALLOWED_FIELDS, REQUIRED_FIELDS, normalize_security_alert_v1
 
 try:
     from jsonschema import Draft202012Validator, FormatChecker

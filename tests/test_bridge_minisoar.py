@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest import mock
 
 from scripts.bridge_minisoar import run_minisoar_bridge as _run_minisoar_bridge
-from state_store import SQLiteStateStore
+from sentinelgrc.state_store import SQLiteStateStore
 
 
 _EXPORTED_RECORDS = ("alert.json", "finding.json", "verification.json")

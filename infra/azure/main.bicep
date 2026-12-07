@@ -1202,7 +1202,8 @@ resource outboxPublisherApp 'Microsoft.App/containerApps@2025-01-01' = if (deplo
       containers: [
         {
           args: [
-            'outbox_worker.py'
+            '-m'
+            'sentinelgrc.outbox_worker'
             '--run-forever'
             '--poll-seconds'
             '2'

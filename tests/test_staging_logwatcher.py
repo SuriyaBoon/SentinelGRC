@@ -7,7 +7,7 @@ from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
 
-from path_security import configured_runtime_root
+from sentinelgrc.path_security import configured_runtime_root
 from scripts.staging_logwatcher import main, run_logwatcher_staging
 
 

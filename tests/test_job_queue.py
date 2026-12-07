@@ -5,9 +5,9 @@ from contextlib import closing
 from pathlib import Path
 from unittest import mock
 
-import job_queue
-from job_queue import SQLiteJobQueue
-from state_store import SQLITE_LOCK_TIMEOUT_SECONDS
+from sentinelgrc import job_queue
+from sentinelgrc.job_queue import SQLiteJobQueue
+from sentinelgrc.state_store import SQLITE_LOCK_TIMEOUT_SECONDS
 
 
 class JobQueueTests(unittest.TestCase):

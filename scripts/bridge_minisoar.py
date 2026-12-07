@@ -17,15 +17,15 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from audit_log import AuditLog, canonical_json
-from minisoar_connector import normalize_minisoar_incident
-from path_security import (
+from sentinelgrc.audit_log import AuditLog, canonical_json
+from sentinelgrc.minisoar_connector import normalize_minisoar_incident
+from sentinelgrc.path_security import (
     configured_runtime_root,
     resolve_directory_under_root,
     resolve_sqlite_database_under_root,
     resolve_under_root,
 )
-from state_store import SQLiteStateStore
+from sentinelgrc.state_store import SQLiteStateStore
 
 CONNECTOR_ACTOR = "minisoar-bridge-connector"
 _REQUIRED_BUNDLE_RECORDS = frozenset(

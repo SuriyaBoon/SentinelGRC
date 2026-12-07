@@ -6,7 +6,7 @@ import argparse
 import json
 from pathlib import Path
 
-from offline_evidence import collect_offline_evidence
+from assurance.offline_evidence import collect_offline_evidence
 from scripts.path_policy import resolve_under_root, write_text_under_root
 
 

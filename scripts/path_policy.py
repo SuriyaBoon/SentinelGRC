@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from path_security import resolve_under_root
+from sentinelgrc.path_security import resolve_under_root
 
 
 _EVIDENCE_ID_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,126}")

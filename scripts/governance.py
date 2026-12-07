@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from scripts.path_policy import load_json_under_root, require_exact_output
-from sentinelgrc import evaluate_control
+from sentinelgrc.posture_evaluator import evaluate_control
 
 
 ASSESSMENT_OUTPUT = "runtime/control-assessment.json"

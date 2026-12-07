@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from audit_log import AuditLog
+from sentinelgrc.audit_log import AuditLog
 
 
 class AuditLogTests(unittest.TestCase):
@@ -18,7 +18,7 @@ class AuditLogTests(unittest.TestCase):
             self.assertFalse(log.verify()[0])
 
     def test_typed_human_agent_and_system_actors_are_authenticated(self):
-        from audit_log import AuthenticatedActor
+        from sentinelgrc.audit_log import AuthenticatedActor
         with tempfile.TemporaryDirectory() as directory:
             log = AuditLog(str(Path(directory) / "audit.jsonl"))
             human = AuthenticatedActor("alice", "human", "approver", "oidc")
@@ -33,7 +33,7 @@ class AuditLogTests(unittest.TestCase):
             self.assertTrue(log.verify()[0])
 
     def test_typed_actor_kind_is_enforced(self):
-        from audit_log import AuthenticatedActor
+        from sentinelgrc.audit_log import AuthenticatedActor
         with tempfile.TemporaryDirectory() as directory:
             log = AuditLog(str(Path(directory) / "audit.jsonl"))
             invalid_actor = AuthenticatedActor("agent", "agent", auth_method="hmac")

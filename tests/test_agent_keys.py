@@ -13,7 +13,7 @@ from scripts.agent_keys import (
     POSTURE_WRITE_SCOPE,
     AgentKeyRegistry,
 )
-from state_store import SQLITE_LOCK_TIMEOUT_SECONDS
+from sentinelgrc.state_store import SQLITE_LOCK_TIMEOUT_SECONDS
 class AgentKeyTests(unittest.TestCase):
     def test_register_defaults_to_posture_scope_and_revoke_disables_key(self):
         with tempfile.TemporaryDirectory() as directory:

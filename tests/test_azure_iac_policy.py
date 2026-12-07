@@ -422,7 +422,8 @@ class AzureIacPolicyTests(unittest.TestCase):
             1,
         )[1].split("resource monitoringQueryReader", 1)[0]
         self.assertIn("name: 'outbox-publisher'", publisher_app)
-        self.assertIn("'outbox_worker.py'", publisher_app)
+        self.assertIn("'-m'", publisher_app)
+        self.assertIn("'sentinelgrc.outbox_worker'", publisher_app)
         self.assertIn("requiresDuplicateDetection: true", self.source)
         self.assertIn("requiresSession: true", self.source)
         self.assertIn("enablePartitioning: false", self.source)

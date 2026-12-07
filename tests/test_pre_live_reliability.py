@@ -24,7 +24,7 @@ class PreLiveReliabilityTests(unittest.TestCase):
         self.assertNotIn("$_.InstalledOn -ne $null", source)
 
     def test_live_gate_default_preserves_fail_closed_semantics(self):
-        from staging_assurance import evaluate_live_gates
+        from assurance.staging_assurance import evaluate_live_gates
 
         policy = {"required_live_gates": ["identity", "delivery"]}
         result = evaluate_live_gates(policy, None)

@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timezone
 
-from reporting import build_executive_report
+from sentinelgrc.reporting import build_executive_report
 
 
 class ReportingTests(unittest.TestCase):

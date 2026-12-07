@@ -19,15 +19,15 @@ from scripts.path_policy import (
     resolve_worker_output_directory,
     validate_evidence_id,
 )
-from hermetic_recovery import FAILPOINT_AFTER_PIPELINE_COMMIT, FAILPOINT_EXIT_CODE
-from job_queue import SQLiteJobQueue
-from publication_reconciliation import (
+from assurance.hermetic_recovery import FAILPOINT_AFTER_PIPELINE_COMMIT, FAILPOINT_EXIT_CODE
+from sentinelgrc.job_queue import SQLiteJobQueue
+from sentinelgrc.publication_reconciliation import (
     read_evidence_bytes,
     read_verified_evidence,
     reconcile_pending_publications,
 )
-from sentinelgrc import load_json
-from state_store import DEFAULT_STATE_DB, SQLITE_LOCK_TIMEOUT_SECONDS, SQLiteStateStore
+from sentinelgrc.posture_evaluator import load_json
+from sentinelgrc.state_store import DEFAULT_STATE_DB, SQLITE_LOCK_TIMEOUT_SECONDS, SQLiteStateStore
 
 
 # The heartbeat fires at lease/3; a lease of twice the shared SQLite lock

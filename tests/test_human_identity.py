@@ -2,7 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from human_identity import HumanIdentityStore
+from sentinelgrc.human_identity import HumanIdentityStore
 
 
 class HumanIdentityTests(unittest.TestCase):

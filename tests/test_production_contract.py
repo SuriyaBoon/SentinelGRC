@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from production_contract import Settings, readiness
+from sentinelgrc.production_contract import Settings, readiness
 
 
 class ProductionContractTests(unittest.TestCase):

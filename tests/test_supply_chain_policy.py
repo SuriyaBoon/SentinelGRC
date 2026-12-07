@@ -39,7 +39,7 @@ class SupplyChainPolicyTests(unittest.TestCase):
     @unittest.skipUnless(yaml is not None, "requires hash-locked PyYAML")
     def test_all_ci_actions_are_immutable_and_security_assessment_is_retained(self):
         from scripts.path_policy import _allowed_output_path
-        from security_assessment import _actions_are_pinned
+        from assurance.security_assessment import _actions_are_pinned
         workflow = (ROOT / ".github" / "workflows" / "ci.yml").read_text(
             encoding="utf-8"
         )
@@ -116,12 +116,13 @@ class SupplyChainPolicyTests(unittest.TestCase):
         self.assertNotRegex(dockerfile, r"(?m)^COPY\s+[^\n]*\*")
         self.assertNotRegex(dockerfile, r"(?m)^COPY\s+(?:tests?|docs|\.git|\.github)(?:/|\s)")
         for required in (
-            "runtime_app.py",
-            "outbox_worker.py",
+            "COPY sentinelgrc /app/sentinelgrc",
+            "sentinelgrc.runtime_app:application",
             "migrations/postgresql/005_service_bus_outbox.sql",
         ):
             with self.subTest(required=required):
                 self.assertIn(required, dockerfile)
+        self.assertNotIn("assurance", dockerfile)
         self.assertNotIn("staging_assurance.py", dockerfile)
         self.assertNotIn("scripts/azure_staging_validator.py", dockerfile)
         self.assertNotIn("live_gate_harness.py", dockerfile)
@@ -129,7 +130,7 @@ class SupplyChainPolicyTests(unittest.TestCase):
         self.assertIn("FROM ${RUNTIME_IMAGE}", assurance)
         self.assertIn("scripts/azure_staging_validator.py", assurance)
         self.assertIn("scripts/azure_live_gate_harness.py", assurance)
-        self.assertIn("live_gate_harness.py", assurance)
+        self.assertIn("assurance/live_gate_harness.py", assurance)
         self.assertIn("COPY --chown=0:0", assurance)
         self.assertIn("chmod 0444", assurance)
         self.assertNotIn("--chown=10001:10001", assurance)

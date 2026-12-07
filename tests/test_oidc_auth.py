@@ -2,12 +2,12 @@ import base64
 import json
 import unittest
 
-from human_identity import AuthenticationError
+from sentinelgrc.human_identity import AuthenticationError
 
 try:
     from cryptography.hazmat.primitives import hashes
     from cryptography.hazmat.primitives.asymmetric import padding, rsa
-    from oidc_auth import EntraTokenVerifier, JwksClient, OidcVerifierConfig
+    from sentinelgrc.oidc_auth import EntraTokenVerifier, JwksClient, OidcVerifierConfig
     CRYPTOGRAPHY_AVAILABLE = True
 except ModuleNotFoundError:
     CRYPTOGRAPHY_AVAILABLE = False

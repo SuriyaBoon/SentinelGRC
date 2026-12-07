@@ -1,6 +1,6 @@
 import unittest
 
-from domain_packs import build_domain_findings, normalize_observation
+from sentinelgrc.domain_packs import build_domain_findings, normalize_observation
 
 
 class DomainPackTests(unittest.TestCase):

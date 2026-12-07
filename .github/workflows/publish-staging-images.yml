@@ -44,11 +44,11 @@ jobs:
             --build-arg RUNTIME_IMAGE=sentinelgrc:release \
             --tag sentinelgrc-qualification:release .
           docker run --rm --entrypoint python sentinelgrc:release -c \
-            "import importlib.util, pathlib, runtime_app; assert not pathlib.Path('/app/scripts').exists(); assert importlib.util.find_spec('yaml') is None"
+            "import importlib.util, pathlib, sentinelgrc.runtime_app; assert not pathlib.Path('/app/assurance').exists(); assert not pathlib.Path('/app/scripts').exists(); assert importlib.util.find_spec('yaml') is None"
           docker run --rm --entrypoint python sentinelgrc-qualification:release -c \
             "import importlib.metadata, jsonschema, rfc3339_validator, yaml; from jsonschema import Draft202012Validator, FormatChecker; assert yaml.__version__ == '6.0.3'; assert importlib.metadata.version('jsonschema') == '4.25.1'; assert importlib.metadata.version('rfc3339-validator') == '0.1.4'"
           docker run --rm --entrypoint python sentinelgrc-assurance:release -c \
-            "import live_gate_harness, pathlib, scripts.azure_live_gate_harness, scripts.azure_staging_validator; p=[pathlib.Path('/app/live_gate_harness.py'),pathlib.Path('/app/scripts/__init__.py'),pathlib.Path('/app/scripts/azure_live_gate_harness.py'),pathlib.Path('/app/scripts/azure_staging_validator.py')]; assert all(x.stat().st_uid == 0 and (x.stat().st_mode & 0o222) == 0 for x in p)"
+            "import assurance.live_gate_harness, pathlib, scripts.azure_live_gate_harness, scripts.azure_staging_validator; p=[pathlib.Path('/app/assurance/__init__.py'),pathlib.Path('/app/assurance/live_gate_harness.py'),pathlib.Path('/app/scripts/__init__.py'),pathlib.Path('/app/scripts/azure_live_gate_harness.py'),pathlib.Path('/app/scripts/azure_staging_validator.py')]; assert all(x.stat().st_uid == 0 and (x.stat().st_mode & 0o222) == 0 for x in p)"
           runtime_test_modules=(
             tests.test_agent_keys tests.test_audit_archive tests.test_audit_delivery tests.test_audit_log tests.test_azure_iac_policy tests.test_azure_staging_validator tests.test_bridge_jml tests.test_bridge_minisoar tests.test_connectors
             tests.test_crypto_agility tests.test_crypto_import_isolation tests.test_deployment_contract tests.test_domain_packs tests.test_enterprise_safety tests.test_evidence_metadata tests.test_evidence_store tests.test_governance tests.test_governance_api
@@ -100,7 +100,7 @@ jobs:
             -e SENTINEL_ENV=lab \
             -e SENTINEL_DATABASE_URL=postgresql://sentinel:x@127.0.0.1:1/unreachable \
             -e SENTINEL_IDENTITY_DATABASE_URL=postgresql://sentinel:x@127.0.0.1:1/unreachable \
-            sentinelgrc:release -c "from runtime_app import create_application; create_application()"; then
+            sentinelgrc:release -c "from sentinelgrc.runtime_app import create_application; create_application()"; then
             echo "Unreachable PostgreSQL unexpectedly started" >&2
             exit 1
           fi
@@ -118,7 +118,7 @@ jobs:
             -e SENTINEL_SERVICE_BUS_NAMESPACE=sentinel-ci.servicebus.windows.net \
             -e SENTINEL_SERVICE_BUS_QUEUE=governance-events \
             -e SENTINEL_REQUIRE_TLS=true sentinelgrc:release \
-            -c "from runtime_app import create_application; create_application()" 2>&1); then
+            -c "from sentinelgrc.runtime_app import create_application; create_application()" 2>&1); then
             echo "Production startup unexpectedly passed" >&2
             exit 1
           fi
@@ -163,7 +163,7 @@ jobs:
           assurance_id=$(docker image inspect --format '{{.Id}}' sentinelgrc-assurance:release)
           test "$runtime_id" = "${{ needs.qualify.outputs.runtime_image_id }}"
           test "$assurance_id" = "${{ needs.qualify.outputs.assurance_image_id }}"
-          docker run --rm --entrypoint python sentinelgrc:release -c "import runtime_app"
+          docker run --rm --entrypoint python sentinelgrc:release -c "import sentinelgrc.runtime_app"
           docker run --rm --entrypoint python sentinelgrc-assurance:release -c "import scripts.azure_staging_validator"
       - name: Azure login with repository OIDC
         uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6

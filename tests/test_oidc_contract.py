@@ -1,6 +1,6 @@
 import unittest
 
-from oidc_contract import actor_from_claims
+from sentinelgrc.oidc_contract import actor_from_claims
 
 
 class OIDCContractTests(unittest.TestCase):

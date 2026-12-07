@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from staging_assurance import evaluate_live_gates, load_assurance_policy, run_offline_assurance
+from assurance.staging_assurance import evaluate_live_gates, load_assurance_policy, run_offline_assurance
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -83,7 +83,7 @@ class StagingAssuranceTests(unittest.TestCase):
                 encoding="utf-8",
             )
             with mock.patch(
-                "staging_assurance.os.path.commonpath",
+                "assurance.staging_assurance.os.path.commonpath",
                 side_effect=AssertionError("runtime root inference must not run"),
             ):
                 report = run_offline_assurance(str(POLICY), str(alerts))

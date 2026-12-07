@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from governance_core import ActorContext, GovernanceCore
+from sentinelgrc.governance_core import ActorContext, GovernanceCore
 
 
 class GovernanceCoreTests(unittest.TestCase):

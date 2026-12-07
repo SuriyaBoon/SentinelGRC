@@ -153,9 +153,9 @@ jobs:
       - name: Verify runtime and assurance import boundaries
         run: |
           docker run --rm --entrypoint python sentinelgrc:${{ github.sha }} -c \
-            "import importlib.util, pathlib, runtime_app; assert importlib.util.find_spec('staging_assurance') is None; assert not pathlib.Path('/app/live_gate_harness.py').exists(); assert not pathlib.Path('/app/scripts/azure_staging_validator.py').exists()"
+            "import importlib.util, pathlib, sentinelgrc.runtime_app; assert importlib.util.find_spec('assurance') is None; assert not pathlib.Path('/app/assurance').exists(); assert not pathlib.Path('/app/scripts/azure_staging_validator.py').exists()"
           docker run --rm --entrypoint python sentinelgrc-assurance:${{ github.sha }} -c \
-            "import live_gate_harness, scripts.azure_live_gate_harness, scripts.azure_staging_validator"
+            "import assurance.live_gate_harness, scripts.azure_live_gate_harness, scripts.azure_staging_validator"
 
       - name: Reject unreachable PostgreSQL at application construction
         run: |
@@ -165,7 +165,7 @@ jobs:
             -e SENTINEL_DATABASE_URL=postgresql://sentinel:sentinel-test-only@127.0.0.1:1/unreachable \
             -e SENTINEL_IDENTITY_DATABASE_URL=postgresql://sentinel:sentinel-test-only@127.0.0.1:1/unreachable \
             sentinelgrc:${{ github.sha }} \
-            -c "from runtime_app import create_application; create_application()"
+            -c "from sentinelgrc.runtime_app import create_application; create_application()"
           exit_code=$?
           set -e
           test "$exit_code" -ne 0
@@ -266,7 +266,7 @@ jobs:
             -e SENTINEL_SERVICE_BUS_QUEUE=governance-events \
             -e SENTINEL_REQUIRE_TLS=true \
             sentinelgrc:${{ github.sha }} \
-            -c "from runtime_app import create_application; create_application()" 2>&1)
+            -c "from sentinelgrc.runtime_app import create_application; create_application()" 2>&1)
           exit_code=$?
           set -e
           test "$exit_code" -ne 0

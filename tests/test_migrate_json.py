@@ -2,8 +2,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from governance_core import ActorContext, GovernanceCore
-from migrate_json import migrate_queue
+from sentinelgrc.governance_core import ActorContext, GovernanceCore
+from sentinelgrc.migrate_json import migrate_queue
 
 
 class JsonMigrationTests(unittest.TestCase):

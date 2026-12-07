@@ -10,7 +10,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 from typing import Any
-from security_assessment import (
+from assurance.security_assessment import (
     _copy_spec,
     _docker_instructions,
     _read_dockerfile_text,
@@ -278,7 +278,8 @@ class ProductionImageClosureTests(unittest.TestCase):
         self.assertEqual(
             overlay,
             {
-                "live_gate_harness.py",
+                "assurance/__init__.py",
+                "assurance/live_gate_harness.py",
                 "scripts/__init__.py",
                 "scripts/azure_live_gate_harness.py",
                 "scripts/azure_staging_validator.py",
@@ -286,7 +287,7 @@ class ProductionImageClosureTests(unittest.TestCase):
         )
         available = self.copied | overlay
         for module in (
-            "live_gate_harness.py",
+            "assurance/live_gate_harness.py",
             "scripts/azure_live_gate_harness.py",
             "scripts/azure_staging_validator.py",
         ):

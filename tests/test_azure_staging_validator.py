@@ -6,10 +6,10 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from governance_api import GovernanceApi
-from governance_core import ActorContext, GovernanceCore
-from governance_http import GovernanceHttpApplication
-from human_identity import AuthenticationError, HumanIdentityStore
+from sentinelgrc.governance_api import GovernanceApi
+from sentinelgrc.governance_core import ActorContext, GovernanceCore
+from sentinelgrc.governance_http import GovernanceHttpApplication
+from sentinelgrc.human_identity import AuthenticationError, HumanIdentityStore
 from scripts.azure_staging_validator import (
     AzureStagingLifecycleValidator,
     ValidationFailure,

@@ -8,7 +8,7 @@ from io import StringIO
 from pathlib import Path
 from unittest import mock
 
-from offline_evidence import (
+from assurance.offline_evidence import (
     PRODUCTION_DECISION,
     canonical_evidence_document_bytes,
     collect_offline_evidence,
@@ -187,7 +187,7 @@ class OfflineEvidenceTests(unittest.TestCase):
 
     def test_collector_source_has_no_azure_client_boundary(self):
         sources = [
-            (ROOT / "offline_evidence.py").read_text(encoding="utf-8"),
+            (ROOT / "assurance" / "offline_evidence.py").read_text(encoding="utf-8"),
             (ROOT / "scripts" / "collect_offline_evidence.py").read_text(
                 encoding="utf-8"
             ),

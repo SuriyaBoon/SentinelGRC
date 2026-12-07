@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from historical_evidence_archive import (
+from assurance.historical_evidence_archive import (
     HISTORICAL_DECISION,
     load_manifest,
     manifest_sha256,

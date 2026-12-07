@@ -31,7 +31,8 @@ New Azure execution is paused pending safe cleanup protection and fresh budget/t
 
 | Location | Responsibility |
 | --- | --- |
-| Root `*.py` | Runtime/domain modules; existing public imports and image manifest preserved |
+| `sentinelgrc/` | Runtime, domain, persistence, and contract package |
+| `assurance/` | Offline, hermetic, and staging assurance package |
 | `scripts/` | CLI entry points, bounded workers and evidence collectors |
 | `tests/` | Unit, regression and optional integration suites |
 | `agent/` | Read-only Windows/AD collectors |
@@ -43,7 +44,7 @@ New Azure execution is paused pending safe cleanup protection and fresh budget/t
 | `.github/` | CI and explicitly dispatched image qualification/publication |
 
 Root JSON examples and policy inputs remain in place because documented commands and runtime defaults use them.
-Runtime modules are not relocated as part of this documentation/test-layout cleanup.
+Runtime modules live in the `sentinelgrc/` package and assurance modules live in the `assurance/` package.
 Generated databases, secrets, caches and `runtime/` outputs are excluded from Git.
 Other portfolio repositories and local worker/task artifacts do not belong in this repository.
 

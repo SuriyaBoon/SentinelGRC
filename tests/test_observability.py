@@ -1,7 +1,7 @@
 import json
 import unittest
 
-from observability import Metrics, structured_event
+from sentinelgrc.observability import Metrics, structured_event
 
 
 class ObservabilityTests(unittest.TestCase):

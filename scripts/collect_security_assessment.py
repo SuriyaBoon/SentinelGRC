@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from scripts.path_policy import write_text_under_root
-from security_assessment import (
+from assurance.security_assessment import (
     build_ci_scan_receipt,
     collect_security_assessment,
     decode_tool_report,

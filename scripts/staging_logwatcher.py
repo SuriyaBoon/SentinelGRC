@@ -10,8 +10,8 @@ from __future__ import annotations
 import argparse
 import json
 
-from path_security import configured_runtime_root
-from staging_assurance import run_logwatcher_staging
+from sentinelgrc.path_security import configured_runtime_root
+from assurance.staging_assurance import run_logwatcher_staging
 
 
 def main(argv: list[str] | None = None) -> int:

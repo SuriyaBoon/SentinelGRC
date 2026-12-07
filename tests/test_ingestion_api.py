@@ -21,8 +21,8 @@ from scripts.ingestion_api import (
     parse_authorization,
     validate_posture,
 )
-from publication_reconciliation import reconcile_pending_publications
-from state_store import SQLiteStateStore
+from sentinelgrc.publication_reconciliation import reconcile_pending_publications
+from sentinelgrc.state_store import SQLiteStateStore
 class StaticKeyRegistry:
     def __init__(self, secret, allowed_scopes):
         self.secret = secret

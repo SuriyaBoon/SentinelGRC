@@ -11,7 +11,7 @@ from scripts.path_policy import (
     resolve_under_root,
     write_text_under_root,
 )
-from staging_assurance import run_offline_assurance
+from assurance.staging_assurance import run_offline_assurance
 
 
 STAGING_OUTPUT = "runtime/staging-assurance/offline-report.json"

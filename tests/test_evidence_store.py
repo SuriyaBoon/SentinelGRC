@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from types import SimpleNamespace
 
-from evidence_store import (
+from sentinelgrc.evidence_store import (
     AzureBlobEvidenceStore,
     EvidenceIntegrityError,
     EvidenceStoreError,
@@ -12,7 +12,7 @@ from evidence_store import (
     MAX_EVIDENCE_BYTES,
     MemoryEvidenceStore,
 )
-from governance_core import ActorContext, GovernanceCore
+from sentinelgrc.governance_core import ActorContext, GovernanceCore
 
 
 class ProviderError(Exception):
@@ -187,7 +187,7 @@ class EvidenceStoreTests(unittest.TestCase):
         )
 
     def test_azure_adapter_has_no_shared_key_or_developer_credential_fallback(self):
-        source = Path("evidence_store.py").read_text(encoding="utf-8")
+        source = Path("sentinelgrc/evidence_store.py").read_text(encoding="utf-8")
         self.assertIn("ManagedIdentityCredential", source)
         self.assertNotIn("DefaultAzureCredential", source)
         self.assertNotIn("from_connection_string", source)

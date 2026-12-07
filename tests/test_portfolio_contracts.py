@@ -7,13 +7,13 @@ try:
 except ImportError:
     Draft202012Validator = None
     FormatChecker = None
-from contract_validation import (
+from sentinelgrc.contract_validation import (
     CANONICAL_TEXT_PATTERN,
     is_canonical_text,
     NORMALIZED_RFC3339_PATTERN,
     RFC3339_PATTERN,
 )
-from portfolio_contracts import (
+from sentinelgrc.portfolio_contracts import (
     ASSET_ALLOWED,
     ASSET_REQUIRED,
     EVIDENCE_REFERENCE_PATTERN,

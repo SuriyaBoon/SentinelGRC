@@ -6,8 +6,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from production_contract import Settings
-from runtime_app import create_application, sqlite_path
+from sentinelgrc.production_contract import Settings
+from sentinelgrc.runtime_app import create_application, sqlite_path
 
 
 class RuntimeApplicationTests(unittest.TestCase):

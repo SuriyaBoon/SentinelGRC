@@ -7,8 +7,8 @@ from contextlib import closing
 from pathlib import Path
 from unittest import mock
 
-import state_store
-from state_store import SQLiteStateStore, enable_sqlite_wal
+from sentinelgrc import state_store
+from sentinelgrc.state_store import SQLiteStateStore, enable_sqlite_wal
 
 
 class StateStoreTests(unittest.TestCase):

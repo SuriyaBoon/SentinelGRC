@@ -6,7 +6,7 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
-from live_gate_harness import (
+from assurance.live_gate_harness import (
     AzureServiceBusGateReceiver,
     DLQ_DESCRIPTION,
     DLQ_REASON,

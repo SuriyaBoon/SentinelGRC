@@ -12,7 +12,7 @@ import urllib.request
 import time
 from pathlib import Path
 
-from path_security import (
+from sentinelgrc.path_security import (
     configured_runtime_root,
     resolve_existing_file_under_root,
     validate_outbound_url,

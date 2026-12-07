@@ -9,8 +9,8 @@ from io import StringIO
 from pathlib import Path
 from unittest import mock
 
-import hermetic_recovery
-from hermetic_recovery import (
+from assurance import hermetic_recovery
+from assurance.hermetic_recovery import (
     PRODUCTION_DECISION,
     READINESS_SCHEMA,
     collect_hermetic_recovery_evidence,
@@ -19,9 +19,9 @@ from hermetic_recovery import (
     run_pipeline_commit_ack_recovery,
     validate_envelope,
 )
-from job_queue import SQLiteJobQueue
+from sentinelgrc.job_queue import SQLiteJobQueue
 from scripts.collect_hermetic_recovery_evidence import OUTPUT_PATH, main
-from state_store import SQLITE_LOCK_TIMEOUT_SECONDS
+from sentinelgrc.state_store import SQLITE_LOCK_TIMEOUT_SECONDS
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -70,7 +70,7 @@ class HermeticRecoveryTests(unittest.TestCase):
             ),
             1,
         )
-        recovery_source = (ROOT / "hermetic_recovery.py").read_text(
+        recovery_source = (ROOT / "assurance" / "hermetic_recovery.py").read_text(
             encoding="utf-8"
         )
         self.assertIn(

@@ -23,14 +23,14 @@ from typing import Any, NamedTuple
 if __name__ == "__main__" and __package__ in {None, ""}:
     raise SystemExit("Run from the repository root with: python -m scripts.ingestion_api")
 
-from contract_validation import is_canonical_text, parse_rfc3339
-from portfolio_contracts import (
+from sentinelgrc.contract_validation import is_canonical_text, parse_rfc3339
+from sentinelgrc.portfolio_contracts import (
     CRITICALITIES,
     IDENTIFIER,
     normalize_asset_context_v1,
     normalize_remediation_ticket_v1,
 )
-from path_security import (
+from sentinelgrc.path_security import (
     configured_runtime_root,
     resolve_directory_under_root,
     resolve_existing_file_under_root,
@@ -42,8 +42,8 @@ from scripts.agent_keys import (
     REMEDIATION_TICKET_WRITE_SCOPE,
     AgentKeyRegistry,
 )
-from state_store import DEFAULT_STATE_DB, SQLiteStateStore
-from publication_reconciliation import (
+from sentinelgrc.state_store import DEFAULT_STATE_DB, SQLiteStateStore
+from sentinelgrc.publication_reconciliation import (
     RECONCILIATION_GRACE_SECONDS,
     reconcile_pending_publications,
 )

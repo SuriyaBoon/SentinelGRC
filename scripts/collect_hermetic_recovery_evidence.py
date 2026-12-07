@@ -7,7 +7,7 @@ import json
 import subprocess
 from pathlib import Path
 
-from hermetic_recovery import collect_hermetic_recovery_evidence
+from assurance.hermetic_recovery import collect_hermetic_recovery_evidence
 from scripts.path_policy import resolve_under_root, write_text_under_root
 
 

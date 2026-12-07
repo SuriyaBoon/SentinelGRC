@@ -1,6 +1,6 @@
 import unittest
 
-from security_pack import build_security_findings
+from sentinelgrc.security_pack import build_security_findings
 
 
 class SecurityPackTests(unittest.TestCase):

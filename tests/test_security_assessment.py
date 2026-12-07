@@ -13,7 +13,7 @@ from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
 from scripts.collect_security_assessment import OUTPUT_PATH, main
-from security_assessment import (
+from assurance.security_assessment import (
     LIVE_CONTROLS,
     _canonical,
     _actions_are_pinned,

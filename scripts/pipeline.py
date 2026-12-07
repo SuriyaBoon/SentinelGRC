@@ -13,10 +13,10 @@ from typing import Any
 
 from scripts import governance, workflow
 from scripts.path_policy import load_json_under_root, require_exact_output, resolve_under_root, write_text_under_root
-from audit_log import AuditLog
-from governance_core import ActorContext, GovernanceCore
-from sentinelgrc import append_evidence_atomic, build_evidence, canonical_json, evaluate_control, find_ledger_record
-from state_store import DEFAULT_STATE_DB, SQLiteStateStore
+from sentinelgrc.audit_log import AuditLog
+from sentinelgrc.governance_core import ActorContext, GovernanceCore
+from sentinelgrc.posture_evaluator import append_evidence_atomic, build_evidence, canonical_json, evaluate_control, find_ledger_record
+from sentinelgrc.state_store import DEFAULT_STATE_DB, SQLiteStateStore
 
 
 PIPELINE_PATHS = {

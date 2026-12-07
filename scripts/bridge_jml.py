@@ -18,9 +18,9 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from audit_log import AuditLog
-from jml_connector import normalize_jml_request
-from state_store import SQLiteStateStore
+from sentinelgrc.audit_log import AuditLog
+from sentinelgrc.jml_connector import normalize_jml_request
+from sentinelgrc.state_store import SQLiteStateStore
 
 CONNECTOR_ACTOR = "jml-bridge-connector"
 

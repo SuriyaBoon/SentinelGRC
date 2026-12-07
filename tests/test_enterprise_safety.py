@@ -7,7 +7,7 @@ from pathlib import Path
 
 from scripts import pipeline
 from scripts.ingestion_api import validate_posture
-from state_store import SQLiteStateStore
+from sentinelgrc.state_store import SQLiteStateStore
 
 
 class EnterpriseSafetyTests(unittest.TestCase):

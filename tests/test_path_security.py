@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from unittest import mock
 
-from path_security import (
+from sentinelgrc.path_security import (
     load_json_under_root,
     resolve_existing_file_under_root,
     resolve_sqlite_database_under_root,
@@ -16,7 +16,7 @@ from path_security import (
 )
 from scripts import ingestion_api, posture_client
 from scripts.agent_keys import AgentKeyRegistry
-from state_store import SQLiteStateStore
+from sentinelgrc.state_store import SQLiteStateStore
 
 
 class PathSecurityTests(unittest.TestCase):

@@ -14,10 +14,10 @@ from contextlib import closing, redirect_stderr
 from io import StringIO
 from unittest.mock import Mock, patch
 from pathlib import Path
-from job_queue import SQLiteJobQueue
-import publication_reconciliation
+from sentinelgrc.job_queue import SQLiteJobQueue
+from sentinelgrc import publication_reconciliation
 from scripts import pipeline_worker
-from state_store import SQLITE_LOCK_TIMEOUT_SECONDS, SQLiteStateStore
+from sentinelgrc.state_store import SQLITE_LOCK_TIMEOUT_SECONDS, SQLiteStateStore
 class PipelineWorkerTests(unittest.TestCase):
     def test_worker_options_keep_processing_boundary_below_parameter_limit(self):
         parameters = inspect.signature(pipeline_worker.process_inbox_once).parameters
@@ -160,7 +160,7 @@ class PipelineWorkerTests(unittest.TestCase):
                 str(root / "reports"), None,
                 pipeline_worker.WorkerRunOptions(max_attempts=3, retry_delay=0),
             )
-            with patch("publication_reconciliation.os.open", side_effect=PermissionError):
+            with patch("sentinelgrc.publication_reconciliation.os.open", side_effect=PermissionError):
                 result = pipeline_worker.process_inbox_once(*args)
             self.assertEqual(
                 [item["queue_status"] for item in result],

@@ -1,6 +1,6 @@
 import unittest
 
-from deployment_contract import DeploymentRequirements, readiness
+from sentinelgrc.deployment_contract import DeploymentRequirements, readiness
 
 
 class DeploymentContractTests(unittest.TestCase):

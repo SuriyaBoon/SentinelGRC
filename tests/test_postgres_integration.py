@@ -6,12 +6,12 @@ from contextlib import closing
 from pathlib import Path
 from unittest.mock import patch
 
-from governance_core import ActorContext, GovernanceCore
-from human_identity import HumanIdentityStore
-from migration_runner import PostgresMigrationRunner
-from persistence import Database
-from production_contract import Settings
-from runtime_app import SentinelRuntime
+from sentinelgrc.governance_core import ActorContext, GovernanceCore
+from sentinelgrc.human_identity import HumanIdentityStore
+from sentinelgrc.migration_runner import PostgresMigrationRunner
+from sentinelgrc.persistence import Database
+from sentinelgrc.production_contract import Settings
+from sentinelgrc.runtime_app import SentinelRuntime
 
 
 POSTGRES_URL = os.getenv("SENTINEL_TEST_POSTGRES_URL", "")

@@ -16,8 +16,8 @@ from contextlib import closing
 from datetime import datetime, timezone
 from pathlib import Path
 
-from path_security import configured_runtime_root, resolve_sqlite_database_under_root, select_storage_root
-from state_store import (
+from sentinelgrc.path_security import configured_runtime_root, resolve_sqlite_database_under_root, select_storage_root
+from sentinelgrc.state_store import (
     BEGIN_IMMEDIATE_SQL,
     DEFAULT_STATE_DB,
     SQLITE_LOCK_RETRY_SECONDS,

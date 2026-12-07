@@ -9,14 +9,14 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from live_gate_harness import (
+from assurance.live_gate_harness import (
     AzureServiceBusGateReceiver,
     ExpectedServiceBusMessage,
     LiveGateError,
     PostgresRestoreVerifier,
     verify_restore_snapshot,
 )
-from persistence import Database
+from sentinelgrc.persistence import Database
 
 
 ROOT = Path(__file__).resolve().parents[1]

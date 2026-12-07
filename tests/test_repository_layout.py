@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class RepositoryLayoutTests(unittest.TestCase):
     def test_test_suites_are_grouped_and_discoverable(self):
         self.assertEqual([], list(ROOT.glob("test_*.py")))
+        self.assertEqual([], list(ROOT.glob("*.py")))
         self.assertTrue((ROOT / "tests" / "__init__.py").is_file())
         modules = list((ROOT / "tests").glob("test_*.py"))
         self.assertGreaterEqual(len(modules), 60)
@@ -39,7 +40,8 @@ class RepositoryLayoutTests(unittest.TestCase):
         self.assertIn("NO_GO_PENDING_LIVE_EVIDENCE", status)
         self.assertIn("BLOCKED_EXTERNAL", status)
         self.assertIn("0/8 credited", status)
-        self.assertTrue((ROOT / "runtime_app.py").is_file())
+        self.assertTrue((ROOT / "sentinelgrc" / "runtime_app.py").is_file())
+        self.assertTrue((ROOT / "assurance" / "__init__.py").is_file())
         self.assertTrue((ROOT / "docker_image_manifest.txt").is_file())
 
 
