@@ -7,6 +7,7 @@ import sqlite3
 import time
 from contextlib import closing
 from pathlib import Path
+from typing import Any
 
 from persistence import Database
 
@@ -119,40 +120,50 @@ class PostgresMigrationRunner:
                 )
                 db.commit()
                 for path in paths:
-                    migration_id = path.stem
-                    sql = path.read_text(encoding="utf-8")
-                    checksum = hashlib.sha256(sql.encode("utf-8")).hexdigest()
-                    row = db.execute(
-                        "SELECT checksum FROM schema_migrations "
-                        "WHERE migration_id = ?",
-                        (migration_id,),
-                    ).fetchone()
-                    if row is not None:
-                        if row["checksum"] != checksum:
-                            raise ValueError(
-                                f"migration checksum mismatch: {migration_id}"
-                            )
-                        db.rollback()
-                        continue
-                    try:
-                        db.execute(sql)
-                        db.execute(
-                            "INSERT INTO schema_migrations("
-                            "migration_id, applied_at, checksum"
-                            ") VALUES (?, ?, ?)",
-                            (migration_id, time.time(), checksum),
-                        )
-                        db.commit()
-                    except Exception:
-                        db.rollback()
-                        raise
-                    applied_now.append(migration_id)
+                    migration_id = self._apply_single_postgres_migration(db, path)
+                    if migration_id is not None:
+                        applied_now.append(migration_id)
             finally:
                 db.execute(
                     "SELECT pg_advisory_unlock(?)", (self.LOCK_ID,)
                 ).fetchone()
                 db.commit()
         return applied_now
+
+    @staticmethod
+    def _apply_single_postgres_migration(
+        db: Any, path: Path
+    ) -> str | None:
+        """Apply one migration file inside the advisory-lock try/finally block."""
+        migration_id = path.stem
+        sql = path.read_text(encoding="utf-8")
+        checksum = hashlib.sha256(sql.encode("utf-8")).hexdigest()
+        row = db.execute(
+            "SELECT checksum FROM schema_migrations "
+            "WHERE migration_id = ?",
+            (migration_id,),
+        ).fetchone()
+        if row is not None:
+            stored_checksum = row["checksum"]
+            db.rollback()
+            if stored_checksum != checksum:
+                raise ValueError(
+                    f"migration checksum mismatch: {migration_id}"
+                )
+            return None
+        try:
+            db.execute(sql)
+            db.execute(
+                "INSERT INTO schema_migrations("
+                "migration_id, applied_at, checksum"
+                ") VALUES (?, ?, ?)",
+                (migration_id, time.time(), checksum),
+            )
+            db.commit()
+        except Exception:
+            db.rollback()
+            raise
+        return migration_id
 
     def status(self) -> list[dict[str, str]]:
         with closing(self.database.connect()) as db:

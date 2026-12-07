@@ -1,6 +1,7 @@
 __pycache__/
 *.py[cod]
 .archify/
+analysis/
 .env
 *.db
 *.db-shm

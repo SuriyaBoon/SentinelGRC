@@ -19,19 +19,17 @@ from scripts.path_policy import (
     resolve_worker_output_directory,
     validate_evidence_id,
 )
+from hermetic_recovery import FAILPOINT_AFTER_PIPELINE_COMMIT, FAILPOINT_EXIT_CODE
 from job_queue import SQLiteJobQueue
 from publication_reconciliation import (
     read_evidence_bytes,
     read_verified_evidence,
     reconcile_pending_publications,
 )
-from state_store import SQLITE_LOCK_TIMEOUT_SECONDS, SQLiteStateStore
 from sentinelgrc import load_json
-from state_store import DEFAULT_STATE_DB
+from state_store import DEFAULT_STATE_DB, SQLITE_LOCK_TIMEOUT_SECONDS, SQLiteStateStore
 
 
-FAILPOINT_AFTER_PIPELINE_COMMIT = "after_pipeline_commit_before_queue_ack"
-FAILPOINT_EXIT_CODE = 86
 # The heartbeat fires at lease/3; a lease of twice the shared SQLite lock
 # timeout keeps a worst-case renewal lock wait (lease/3 + timeout) ahead of
 # lease expiry with a positive margin.

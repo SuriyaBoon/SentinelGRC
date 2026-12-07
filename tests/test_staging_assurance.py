@@ -83,7 +83,7 @@ class StagingAssuranceTests(unittest.TestCase):
                 encoding="utf-8",
             )
             with mock.patch(
-                "scripts.staging_logwatcher.os.path.commonpath",
+                "staging_assurance.os.path.commonpath",
                 side_effect=AssertionError("runtime root inference must not run"),
             ):
                 report = run_offline_assurance(str(POLICY), str(alerts))

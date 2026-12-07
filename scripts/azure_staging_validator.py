@@ -70,6 +70,20 @@ class ValidatorConfig:
     peer_subject: str
 
     def validate(self) -> None:
+        self._validate_api_base_url()
+        self._validate_audience()
+        self._validate_guid(self.client_id, "client_id")
+        if self.role not in ROLE_PHASES:
+            raise ValueError("validation role is unsupported")
+        if self.phase not in ROLE_PHASES[self.role]:
+            raise ValueError("validation phase is not allowed for this role")
+        self._validate_guid(self.expected_subject, "expected_subject")
+        self._validate_guid(self.peer_subject, "peer_subject")
+        if self.expected_subject == self.peer_subject:
+            raise ValueError("validation actor subjects must be distinct")
+        self._validate_run_id()
+
+    def _validate_api_base_url(self) -> None:
         parsed = urlparse(self.api_base_url)
         if (
             parsed.scheme != "https"
@@ -85,30 +99,23 @@ class ValidatorConfig:
             raise ValueError(
                 "api_base_url must be a root HTTPS Azure Container Apps URL"
             )
+
+    def _validate_audience(self) -> None:
         if (
             not isinstance(self.audience, str)
             or not self.audience.startswith("api://")
             or len(self.audience) > 256
         ):
             raise ValueError("audience must be a bounded api:// URI")
+
+    @staticmethod
+    def _validate_guid(value: str, name: str) -> None:
         try:
-            UUID(self.client_id)
+            UUID(value)
         except (ValueError, AttributeError) as error:
-            raise ValueError("client_id must be a GUID") from error
-        if self.role not in ROLE_PHASES:
-            raise ValueError("validation role is unsupported")
-        if self.phase not in ROLE_PHASES[self.role]:
-            raise ValueError("validation phase is not allowed for this role")
-        for name, value in (
-            ("expected_subject", self.expected_subject),
-            ("peer_subject", self.peer_subject),
-        ):
-            try:
-                UUID(value)
-            except (ValueError, AttributeError) as error:
-                raise ValueError(f"{name} must be a GUID") from error
-        if self.expected_subject == self.peer_subject:
-            raise ValueError("validation actor subjects must be distinct")
+            raise ValueError(f"{name} must be a GUID") from error
+
+    def _validate_run_id(self) -> None:
         if (
             not isinstance(self.run_id, str)
             or not 1 <= len(self.run_id) <= 24

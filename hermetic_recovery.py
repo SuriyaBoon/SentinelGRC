@@ -14,7 +14,6 @@ from contextlib import closing
 from pathlib import Path
 from typing import Any
 
-from scripts import pipeline_worker
 from state_store import DEFAULT_STATE_DB, SQLITE_LOCK_TIMEOUT_SECONDS
 
 
@@ -24,6 +23,8 @@ READINESS_SCHEMA = "sentinel.hermetic_postgres_readiness.v1"
 PRODUCTION_DECISION = "NO_GO_PENDING_LIVE_EVIDENCE"
 MAX_EVIDENCE_BYTES = 256 * 1024
 HERMETIC_EVIDENCE_FILENAME = "hermetic-evidence.json"
+FAILPOINT_AFTER_PIPELINE_COMMIT = "after_pipeline_commit_before_queue_ack"
+FAILPOINT_EXIT_CODE = 86
 
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _COMMIT_SHA = re.compile(r"^[0-9a-f]{40}$")
@@ -178,7 +179,7 @@ def run_pipeline_commit_ack_recovery(repository_root: str | Path) -> dict[str, b
             **os.environ,
             "SENTINEL_ENV": "lab",
             "SENTINEL_ENABLE_TEST_FAILPOINTS": "true",
-            "SENTINEL_FAILPOINT": pipeline_worker.FAILPOINT_AFTER_PIPELINE_COMMIT,
+            "SENTINEL_FAILPOINT": FAILPOINT_AFTER_PIPELINE_COMMIT,
         }
         crashed = subprocess.run(
             command,
@@ -189,12 +190,12 @@ def run_pipeline_commit_ack_recovery(repository_root: str | Path) -> dict[str, b
             timeout=30,
             check=False,
         )
-        if crashed.returncode != pipeline_worker.FAILPOINT_EXIT_CODE:
+        if crashed.returncode != FAILPOINT_EXIT_CODE:
             # Never manufacture recovery evidence from a process that did
             # not reach the commit-before-ack failpoint.
             raise RuntimeError(
                 f"crash process exited with {crashed.returncode}, expected "
-                f"failpoint exit {pipeline_worker.FAILPOINT_EXIT_CODE}"
+                f"failpoint exit {FAILPOINT_EXIT_CODE}"
             )
         protected = [
             root / "evidence-ledger.jsonl",
@@ -233,7 +234,7 @@ def run_pipeline_commit_ack_recovery(repository_root: str | Path) -> dict[str, b
         )
         return {
             "failpoint_exit_observed": (
-                crashed.returncode == pipeline_worker.FAILPOINT_EXIT_CODE
+                crashed.returncode == FAILPOINT_EXIT_CODE
             ),
             "durable_outputs_present": len(before_hashes) == len(protected),
             "replay_succeeded": replayed.returncode == 0,

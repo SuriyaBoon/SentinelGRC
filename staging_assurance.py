@@ -3,15 +3,168 @@
 from __future__ import annotations
 
 import json
+import os
 import tempfile
 from pathlib import Path
 from typing import Any
 
 from governance_core import ActorContext, GovernanceCore
 from outbox_delivery import GovernanceOutboxQueue, LocalOutboxPublisher, OutboxWorker
+from path_security import (
+    resolve_existing_file_under_root,
+    resolve_sqlite_database_under_root,
+)
 from persistence import Database
-from scripts.staging_logwatcher import run_logwatcher_staging
 from security_alert_contract import normalize_security_alert_v1
+from security_event_connector import normalize_logwatcher_alert, normalize_security_event
+
+
+def _select_runtime_root(
+    events_path: str,
+    governance_db: str,
+    runtime_root: str | Path | None,
+) -> Path:
+    if runtime_root is not None:
+        return Path(runtime_root)
+    common = os.path.commonpath(
+        [str(Path(events_path).resolve()), str(Path(governance_db).resolve())]
+    )
+    return Path(common)
+
+
+def _normalize_finding(raw: dict[str, Any], input_kind: str) -> dict[str, Any] | None:
+    if input_kind == "contract" or (
+        input_kind == "auto" and raw.get("schema_version") == "security_alert.v1"
+    ):
+        return normalize_security_alert_v1(raw)
+    if input_kind == "alert" or (input_kind == "auto" and "kind" in raw):
+        return normalize_logwatcher_alert(raw)
+    return normalize_security_event(raw)
+
+
+def _finding_exists(core: GovernanceCore, finding_id: str) -> bool:
+    try:
+        core.get_finding(finding_id)
+    except KeyError:
+        return False
+    return True
+
+
+def _empty_result() -> dict[str, Any]:
+    return {
+        "events_read": 0,
+        "findings_created": 0,
+        "findings_reassessed": 0,
+        "ignored": 0,
+        "errors": 0,
+        "finding_ids": [],
+    }
+
+
+def _rehearse_governance_lifecycle(
+    database_path: str, finding_id: str
+) -> tuple[bool, bool]:
+    """Run the full governance lifecycle on one synthetic finding."""
+    core = GovernanceCore(database_path)
+    owner = ActorContext("security-ops", "risk_owner")
+    approver = ActorContext("security-manager", "approver")
+    verifier = ActorContext("independent-verifier", "analyst")
+    core.assess_risk(finding_id, owner, "high", "high")
+    core.propose_treatment(
+        finding_id,
+        owner,
+        "mitigate",
+        "Investigate the synthetic alert and retain reviewed evidence",
+        "security-ops",
+    )
+    core.approve_treatment(finding_id, approver, "approved", "Synthetic staging rehearsal")
+    core.start_action(finding_id, owner, "responder-1")
+    core.submit_evidence(
+        finding_id,
+        owner,
+        "synthetic-ticket",
+        "sample://sentinelgrc/staging-assurance/remediation-001",
+    )
+    core.verify(finding_id, verifier, True, "Independent synthetic verification passed")
+    lifecycle_closed = core.close(finding_id, approver)["status"] == "closed"
+    chain_valid = core.verify_event_chain(finding_id)
+    return lifecycle_closed, chain_valid
+
+
+def _drain_local_outbox(
+    database_path: str, publish_root: Path
+) -> tuple[list[str], dict[str, int], list[Path]]:
+    """Drain the local outbox worker until empty."""
+    database = Database.from_target(database_path)
+    queue = GovernanceOutboxQueue(database)
+    worker = OutboxWorker(queue, LocalOutboxPublisher(str(publish_root)), "offline-assurance")
+    results: list[str] = []
+    for _ in range(1000):
+        result = worker.run_once()
+        results.append(result)
+        if result == "empty":
+            break
+        if result != "delivered":
+            break
+    metrics = queue.metrics()
+    published_files = list(publish_root.glob("*.json"))
+    database.close()
+    return results, metrics, published_files
+
+
+def run_logwatcher_staging(
+    events_path: str,
+    governance_db: str,
+    input_kind: str = "auto",
+    *,
+    runtime_root: str | Path | None = None,
+) -> dict[str, Any]:
+    """Stage LogWatcher JSONL events into governed findings (moved from scripts.staging_logwatcher)."""
+    result = _empty_result()
+    try:
+        boundary = _select_runtime_root(events_path, governance_db, runtime_root)
+        database_path = resolve_sqlite_database_under_root(
+            governance_db,
+            boundary,
+            purpose="governance database",
+        )
+        source_path = resolve_existing_file_under_root(
+            events_path,
+            boundary,
+            purpose="LogWatcher event input",
+        )
+        lines = source_path.read_text(encoding="utf-8").splitlines()
+    except (OSError, ValueError):
+        result["errors"] = 1
+        return result
+
+    core = GovernanceCore(str(database_path))
+    actor = ActorContext("logwatcher-staging-connector", "analyst", "connector")
+    for line in lines:
+        if not line.strip():
+            continue
+        result["events_read"] += 1
+        try:
+            finding = _normalize_finding(json.loads(line), input_kind)
+            if finding is None:
+                result["ignored"] += 1
+                continue
+            existed = _finding_exists(core, finding["finding_id"])
+            core.upsert_finding(
+                finding["finding_id"],
+                finding["control_id"],
+                finding["asset_id"],
+                finding["title"],
+                finding["risk_owner"],
+                finding["severity"],
+                actor,
+            )
+            result["finding_ids"].append(finding["finding_id"])
+            outcome = "findings_reassessed" if existed else "findings_created"
+            result[outcome] += 1
+        except (OSError, TypeError, ValueError):
+            result["errors"] += 1
+    return result
 
 
 POLICY_SCHEMA = "sentinel.staging_assurance.v1"
@@ -188,48 +341,16 @@ def run_offline_assurance(
         )
 
         finding_id = first["finding_ids"][0] if first["finding_ids"] else ""
-        core = GovernanceCore(database_path)
-        owner = ActorContext("security-ops", "risk_owner")
-        approver = ActorContext("security-manager", "approver")
-        verifier = ActorContext("independent-verifier", "analyst")
         lifecycle_closed = False
         chain_valid = False
         if finding_id:
-            core.assess_risk(finding_id, owner, "high", "high")
-            core.propose_treatment(
-                finding_id,
-                owner,
-                "mitigate",
-                "Investigate the synthetic alert and retain reviewed evidence",
-                "security-ops",
+            lifecycle_closed, chain_valid = _rehearse_governance_lifecycle(
+                database_path, finding_id
             )
-            core.approve_treatment(finding_id, approver, "approved", "Synthetic staging rehearsal")
-            core.start_action(finding_id, owner, "responder-1")
-            core.submit_evidence(
-                finding_id,
-                owner,
-                "synthetic-ticket",
-                "sample://sentinelgrc/staging-assurance/remediation-001",
-            )
-            core.verify(finding_id, verifier, True, "Independent synthetic verification passed")
-            lifecycle_closed = core.close(finding_id, approver)["status"] == "closed"
-            chain_valid = core.verify_event_chain(finding_id)
 
-        database = Database.from_target(database_path)
-        queue = GovernanceOutboxQueue(database)
-        publish_root = root / "published"
-        worker = OutboxWorker(queue, LocalOutboxPublisher(str(publish_root)), "offline-assurance")
-        results: list[str] = []
-        for _ in range(1000):
-            result = worker.run_once()
-            results.append(result)
-            if result == "empty":
-                break
-            if result != "delivered":
-                break
-        metrics = queue.metrics()
-        published_files = list(publish_root.glob("*.json"))
-        database.close()
+        results, metrics, published_files = _drain_local_outbox(
+            database_path, root / "published"
+        )
 
     offline_gates = {
         "contract_fixture_valid": len(alerts) > 0,

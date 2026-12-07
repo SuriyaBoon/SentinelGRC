@@ -6,6 +6,35 @@ from collections import Counter
 from datetime import datetime, timezone
 from typing import Any
 
+_TERMINAL_STATUSES = frozenset({"closed", "verified", "accepted"})
+
+
+def _is_overdue(item: dict[str, Any], now: datetime) -> bool:
+    due_date = item.get("due_date")
+    if not due_date:
+        return False
+    return str(due_date) < now.date().isoformat() and _is_open_finding(item)
+
+
+def _is_open_finding(item: dict[str, Any]) -> bool:
+    return item.get("status") not in _TERMINAL_STATUSES
+
+
+def _compute_kri(findings: list[dict[str, Any]]) -> dict[str, int]:
+    open_findings = [item for item in findings if _is_open_finding(item)]
+    return {
+        "critical_open_findings": sum(
+            1
+            for item in open_findings
+            if str(item.get("severity", "")).lower() == "critical"
+        ),
+        "high_risk_open_findings": sum(
+            1
+            for item in open_findings
+            if str(item.get("severity", "")).lower() in {"critical", "high"}
+        ),
+    }
+
 
 def build_executive_report(
     findings: list[dict[str, Any]],
@@ -16,16 +45,13 @@ def build_executive_report(
     statuses = Counter(str(item.get("status", "open")) for item in findings)
     severities = Counter(str(item.get("severity", "unknown")).lower() for item in findings)
     domains = Counter(str(item.get("domain", "security")) for item in findings)
-    overdue = [
-        item for item in findings
-        if item.get("due_date") and str(item["due_date"]) < now.date().isoformat()
-        and item.get("status") not in {"closed", "verified", "accepted"}
-    ]
+    overdue = [item for item in findings if _is_overdue(item, now)]
     verification_failed = sum(
         1 for item in findings if item.get("verification_result") == "failed"
     )
     total = len(findings)
-    closed = sum(statuses.get(status, 0) for status in {"closed", "verified", "accepted"})
+    closed = sum(statuses.get(status, 0) for status in _TERMINAL_STATUSES)
+    kri = _compute_kri(findings)
     return {
         "schema_version": "1.0",
         "generated_at": now.isoformat().replace("+00:00", "Z"),
@@ -36,18 +62,7 @@ def build_executive_report(
             "overdue_findings": len(overdue),
             "verification_failure_count": verification_failed,
         },
-        "kri": {
-            "critical_open_findings": sum(
-                1 for item in findings
-                if item.get("severity") == "critical"
-                and item.get("status") not in {"closed", "verified", "accepted"}
-            ),
-            "high_risk_open_findings": sum(
-                1 for item in findings
-                if item.get("severity") in {"critical", "high"}
-                and item.get("status") not in {"closed", "verified", "accepted"}
-            ),
-        },
+        "kri": kri,
         "by_status": dict(statuses),
         "by_severity": dict(severities),
         "by_domain": dict(domains),

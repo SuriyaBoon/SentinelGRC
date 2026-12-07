@@ -1,6 +1,7 @@
 .git
 .github
 .archify
+analysis
 __pycache__
 *.pyc
 *.pyo

@@ -25,3 +25,17 @@ class ReportingTests(unittest.TestCase):
         report = build_executive_report([])
         self.assertEqual(report["kpi"]["closure_rate"], 1.0)
         self.assertEqual(report["kri"]["critical_open_findings"], 0)
+
+    def test_kri_normalizes_uppercase_severity_consistently_with_summary(self):
+        report = build_executive_report([
+            {"finding_id": "F-1", "domain": "security", "severity": "CRITICAL",
+             "status": "open"},
+            {"finding_id": "F-2", "domain": "security", "severity": "HIGH",
+             "status": "open"},
+            {"finding_id": "F-3", "domain": "security", "severity": "High",
+             "status": "closed"},
+        ], generated_at=datetime(2026, 7, 19, tzinfo=timezone.utc))
+        self.assertEqual(report["by_severity"]["critical"], 1)
+        self.assertEqual(report["by_severity"]["high"], 2)
+        self.assertEqual(report["kri"]["critical_open_findings"], 1)
+        self.assertEqual(report["kri"]["high_risk_open_findings"], 2)
