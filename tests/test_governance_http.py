@@ -1,4 +1,5 @@
 import json
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -7,6 +8,9 @@ from sentinelgrc.governance_api import GovernanceApi
 from sentinelgrc.governance_core import ActorContext, GovernanceCore
 from sentinelgrc.governance_http import GovernanceHttpApplication
 from sentinelgrc.human_identity import AuthenticationError, HumanIdentityStore
+
+
+ROOT = Path(__file__).resolve().parents[1]
 
 
 class GovernanceHttpTests(unittest.TestCase):
@@ -49,6 +53,34 @@ class GovernanceHttpTests(unittest.TestCase):
         status, result = self.app.handle("GET", "/findings/F-READ", headers, b"")
         self.assertEqual(status, 200)
         self.assertEqual(result["finding_id"], "F-READ")
+
+    def test_get_report_route_is_authenticated_and_covers_ui_metrics(self):
+        self.assertEqual(self.app.handle("GET", "/v1/governance/report", {}, b"")[0], 401)
+        headers = {"X-API-Key-ID": "alice-v1", "Authorization": f"Bearer {self.secret}"}
+        self.app.handle("POST", "/v1/governance/create", headers, json.dumps({
+            "finding_id": "F-REPORT", "control_id": "AC-REPORT", "asset_id": "APP-REPORT",
+            "title": "Report boundary", "risk_owner": "owner", "severity": "critical",
+        }).encode())
+        status, result = self.app.handle("GET", "/v1/governance/report", headers, b"")
+        self.assertEqual(status, 200)
+        for metric in ("total_findings", "closure_rate", "overdue_findings",
+                       "verification_failure_count"):
+            self.assertIn(metric, result["kpi"])
+        for metric in ("critical_open_findings", "high_risk_open_findings"):
+            self.assertIn(metric, result["kri"])
+        self.assertEqual(result["kpi"]["total_findings"], 1)
+        metrics = set(re.findall(
+            r'data-metric="([^"]+)"', (ROOT / "ui" / "index.html").read_text(encoding="utf-8")
+        ))
+        self.assertEqual(len(metrics), 4)
+        for metric in metrics:
+            self.assertTrue(
+                metric in result["kpi"] or metric in result["kri"],
+                f"{metric} is not exposed by /v1/governance/report",
+            )
+        app_js = (ROOT / "ui" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("report.kpi?", app_js)
+        self.assertIn("report.kri?", app_js)
 
     def test_invalid_auth_and_route_are_rejected(self):
         self.assertEqual(self.app.handle("GET", "/wrong", {}, b"")[0], 404)

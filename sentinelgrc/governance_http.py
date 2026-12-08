@@ -42,7 +42,11 @@ def _request_error(
 
 
 def _reject_unknown_route(method: str, path: str) -> bool:
-    known_get = path == "/findings" or path.startswith(FINDING_PATH_PREFIX)
+    known_get = (
+        path == "/findings"
+        or path.startswith(FINDING_PATH_PREFIX)
+        or path == "/v1/governance/report"
+    )
     known_post = path.startswith((GOVERNANCE_API_PREFIX, FINDING_PATH_PREFIX))
     return (method == "GET" and not known_get) or (
         method == "POST" and not known_post
@@ -55,6 +59,8 @@ def _resolve_route(
 ) -> tuple[str, dict[str, Any]] | None:
     if method == "GET" and path == "/findings":
         return "list", {}
+    if method == "GET" and path == "/v1/governance/report":
+        return "report", {}
     if method == "GET" and path.startswith(FINDING_PATH_PREFIX):
         finding_id = path.removeprefix(FINDING_PATH_PREFIX).strip("/")
         return "get", {"finding_id": finding_id}

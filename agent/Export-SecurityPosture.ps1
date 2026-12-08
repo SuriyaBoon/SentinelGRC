@@ -14,7 +14,7 @@ function New-CheckResult {
         [Parameter(Mandatory = $true)][string]$Name,
         [Parameter(Mandatory = $true)][bool]$Passed,
         [Parameter(Mandatory = $false)]$Value = $null,
-        [Parameter(Mandatory = $false)][string]$Error = $null
+        [Parameter(Mandatory = $false)]$Error = $null
     )
     [ordered]@{
         name = $Name
@@ -73,14 +73,14 @@ $checks = @(
         if ($null -eq $latest) {
             throw "No installed update date was available."
         }
-        $age = [math]::Floor(((Get-Date) - [datetime]$latest.InstalledOn).TotalDays)
+        $age = [int][math]::Max(0, [math]::Floor(([DateTime]::UtcNow - ([datetime]$latest.InstalledOn).ToUniversalTime()).TotalDays))
         New-CheckResult -Name "days_since_last_update" -Passed ($age -le 30) -Value $age
     })
 )
 
 $posture = [ordered]@{
     schema_version = "1.0"
-    collected_at = (Get-Date).ToUniversalTime().ToString("o")
+    collected_at = [DateTime]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", [System.Globalization.CultureInfo]::InvariantCulture)
     asset_id = $env:COMPUTERNAME
     hostname = $env:COMPUTERNAME
     os = if ($null -eq $os) { $null } else { $os.Caption }
@@ -93,9 +93,21 @@ $posture = [ordered]@{
     days_since_last_update = $checks[3].value
 }
 
-$parent = Split-Path -Parent (Resolve-Path -LiteralPath $OutputPath -ErrorAction SilentlyContinue)
-if ($parent -and -not (Test-Path -LiteralPath $parent)) {
+if ([System.IO.Path]::IsPathRooted($OutputPath)) {
+    $resolvedOutput = [System.IO.Path]::GetFullPath($OutputPath)
+} else {
+    $resolvedOutput = [System.IO.Path]::GetFullPath(
+        (Join-Path -Path (Get-Location).ProviderPath -ChildPath $OutputPath)
+    )
+}
+$parent = Split-Path -Parent $resolvedOutput
+if ($parent -and -not (Test-Path -LiteralPath $parent -PathType Container)) {
     throw "Output directory does not exist: $parent"
 }
-$posture | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $OutputPath -Encoding UTF8
-Write-Output "Posture exported to $OutputPath"
+$json = $posture | ConvertTo-Json -Depth 6
+[System.IO.File]::WriteAllText(
+    $resolvedOutput,
+    $json + "`n",
+    [System.Text.UTF8Encoding]::new($false)
+)
+Write-Output "Posture exported to $resolvedOutput"

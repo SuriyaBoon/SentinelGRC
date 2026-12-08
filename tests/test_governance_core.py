@@ -80,6 +80,29 @@ class GovernanceCoreTests(unittest.TestCase):
         self.assertEqual(len(self.core.list_events("F-005")), 2)
         self.assertTrue(self.core.verify_event_chain("F-005"))
 
+    def test_export_summary_includes_executive_kpi_and_kri(self):
+        self.core.create_finding("F-KPI", "AC-KPI", "APP-KPI",
+                                 "Overdue critical gap", "owner-kpi", "critical", self.analyst)
+        owner = ActorContext("owner-kpi", "risk_owner")
+        self.core.assess_risk("F-KPI", owner, "high", "high")
+        self.core.propose_treatment("F-KPI", owner, "mitigate", "Close the gap", "team-kpi", "2020-01-01")
+        self.core.approve_treatment("F-KPI", self.approver, "approved")
+        self.core.start_action("F-KPI", owner, "engineer-kpi")
+        self.core.submit_evidence("F-KPI", owner, "ticket", "proof-kpi")
+        self.core.verify("F-KPI", self.verifier, False, "evidence insufficient")
+        summary = self.core.export_summary()
+        self.assertEqual(summary["total"], 1)
+        self.assertEqual(summary["by_status"], {"in_progress": 1})
+        self.assertEqual(summary["by_severity"], {"critical": 1})
+        self.assertEqual(summary["kpi"]["total_findings"], 1)
+        self.assertEqual(summary["kpi"]["overdue_findings"], 1)
+        self.assertEqual(summary["kpi"]["verification_failure_count"], 1)
+        self.assertEqual(summary["kpi"]["closure_rate"], 0.0)
+        self.assertEqual(summary["kri"]["critical_open_findings"], 1)
+        self.assertEqual(summary["kri"]["high_risk_open_findings"], 1)
+        self.assertEqual(summary["overdue_finding_ids"], ["F-KPI"])
+        self.assertIn("generated_at", summary)
+
     def test_event_chain_uses_sequence_when_timestamps_match(self):
         with patch.object(self.core, "_now", return_value=1000.0):
             self.core.upsert_finding("F-SEQ", "AC-SEQ", "APP-SEQ",

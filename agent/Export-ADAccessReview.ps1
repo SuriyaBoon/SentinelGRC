@@ -11,8 +11,8 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
 
-$reviewedAt = (Get-Date).ToUniversalTime().ToString("o")
-$staleBefore = (Get-Date).AddDays(-$StaleDays)
+$reviewedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", [System.Globalization.CultureInfo]::InvariantCulture)
+$staleBefore = [DateTime]::UtcNow.AddDays(-$StaleDays)
 $privilegedGroups = @("Domain Admins", "Enterprise Admins", "Administrators")
 $privilegedMembers = [System.Collections.Generic.HashSet[string]]::new(
     [System.StringComparer]::OrdinalIgnoreCase
@@ -36,10 +36,10 @@ $users = Get-ADUser -Filter * -Properties Enabled,LastLogonDate,PasswordLastSet,
             sam_account_name = $_.SamAccountName
             enabled = [bool]$_.Enabled
             department = $_.Department
-            last_logon = if ($null -eq $lastLogon) { $null } else { ([datetime]$lastLogon).ToUniversalTime().ToString("o") }
-            password_last_set = if ($null -eq $_.PasswordLastSet) { $null } else { ([datetime]$_.PasswordLastSet).ToUniversalTime().ToString("o") }
+            last_logon = if ($null -eq $lastLogon) { $null } else { ([datetime]$lastLogon).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", [System.Globalization.CultureInfo]::InvariantCulture) }
+            password_last_set = if ($null -eq $_.PasswordLastSet) { $null } else { ([datetime]$_.PasswordLastSet).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", [System.Globalization.CultureInfo]::InvariantCulture) }
             privileged = $privilegedMembers.Contains($_.SamAccountName)
-            stale = ($null -eq $lastLogon -or [datetime]$lastLogon -lt $staleBefore)
+            stale = ($null -eq $lastLogon -or ([datetime]$lastLogon).ToUniversalTime() -lt $staleBefore)
         }
     }
 
@@ -52,9 +52,21 @@ $review = [ordered]@{
     mutation_performed = $false
 }
 
-$parent = Split-Path -Parent (Resolve-Path -LiteralPath $OutputPath -ErrorAction SilentlyContinue)
-if ($parent -and -not (Test-Path -LiteralPath $parent)) {
+if ([System.IO.Path]::IsPathRooted($OutputPath)) {
+    $resolvedOutput = [System.IO.Path]::GetFullPath($OutputPath)
+} else {
+    $resolvedOutput = [System.IO.Path]::GetFullPath(
+        (Join-Path -Path (Get-Location).ProviderPath -ChildPath $OutputPath)
+    )
+}
+$parent = Split-Path -Parent $resolvedOutput
+if ($parent -and -not (Test-Path -LiteralPath $parent -PathType Container)) {
     throw "Output directory does not exist: $parent"
 }
-$review | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $OutputPath -Encoding UTF8
-Write-Output "AD access review exported to $OutputPath"
+$json = $review | ConvertTo-Json -Depth 8
+[System.IO.File]::WriteAllText(
+    $resolvedOutput,
+    $json + "`n",
+    [System.Text.UTF8Encoding]::new($false)
+)
+Write-Output "AD access review exported to $resolvedOutput"

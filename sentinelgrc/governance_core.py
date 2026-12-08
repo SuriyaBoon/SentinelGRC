@@ -18,6 +18,7 @@ from typing import Any
 
 from sentinelgrc.evidence_store import EvidenceStore, MemoryEvidenceStore
 from sentinelgrc.persistence import Database, DatabaseConnection, DatabaseIntegrityError
+from sentinelgrc.reporting import build_executive_report
 
 ROLES = {"admin", "analyst", "risk_owner", "approver", "ciso", "risk_committee"}
 TREATMENTS = {"mitigate", "accept", "transfer", "avoid"}
@@ -809,14 +810,40 @@ class GovernanceCore:
     def export_summary(self) -> dict[str, Any]:
         with closing(self._connect()) as db:
             rows = db.execute(
-                "SELECT status, severity, COUNT(*) AS count FROM findings GROUP BY status, severity"
+                "SELECT f.finding_id AS finding_id, f.status AS status, "
+                "f.severity AS severity, f.due_date AS due_date, "
+                "(SELECT e.event_type FROM governance_events e "
+                "WHERE e.finding_id = f.finding_id "
+                "AND e.event_type IN ('verification_passed', 'verification_failed') "
+                "ORDER BY e.event_sequence DESC LIMIT 1) AS last_verification "
+                "FROM findings f"
             ).fetchall()
+            db.rollback()
         summary: dict[str, Any] = {"total": 0, "by_status": {}, "by_severity": {}}
+        items: list[dict[str, Any]] = []
         for row in rows:
-            count = int(row["count"])
-            summary["total"] += count
-            summary["by_status"][row["status"]] = summary["by_status"].get(row["status"], 0) + count
-            summary["by_severity"][row["severity"]] = summary["by_severity"].get(row["severity"], 0) + count
+            status = row["status"]
+            severity = row["severity"]
+            summary["total"] += 1
+            summary["by_status"][status] = summary["by_status"].get(status, 0) + 1
+            summary["by_severity"][severity] = summary["by_severity"].get(severity, 0) + 1
+            item = {
+                "finding_id": row["finding_id"],
+                "status": status,
+                "severity": severity,
+                "due_date": row["due_date"],
+            }
+            latest_verification = row["last_verification"]
+            if latest_verification == "verification_failed":
+                item["verification_result"] = "failed"
+            elif latest_verification == "verification_passed":
+                item["verification_result"] = "passed"
+            items.append(item)
+        executive = build_executive_report(items)
+        summary["kpi"] = executive["kpi"]
+        summary["kri"] = executive["kri"]
+        summary["overdue_finding_ids"] = executive["overdue_finding_ids"]
+        summary["generated_at"] = executive["generated_at"]
         return summary
 
     def list_findings(self, status: str | None = None) -> list[dict[str, Any]]:

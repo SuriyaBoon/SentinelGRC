@@ -1,4 +1,6 @@
 import json
+import shutil
+import subprocess
 import tempfile
 import threading
 import unittest
@@ -8,6 +10,76 @@ from pathlib import Path
 from scripts import pipeline
 from scripts.ingestion_api import validate_posture
 from sentinelgrc.state_store import SQLiteStateStore
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _run_powershell(executable, arguments):
+    return subprocess.run(
+        [
+            executable,
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            *arguments,
+        ],
+        capture_output=True,
+        text=True,
+        timeout=180,
+    )
+
+
+def _parse_powershell_file(executable, script_path):
+    quoted = str(script_path).replace("'", "''")
+    command = (
+        "$parseErrors = $null; "
+        f"[System.Management.Automation.Language.Parser]::ParseFile('{quoted}', "
+        "$null, [ref]$parseErrors) | Out-Null; "
+        "if ($parseErrors.Count -gt 0) { "
+        "$parseErrors | ForEach-Object { Write-Output $_.Message }; exit 1 }; "
+        "exit 0"
+    )
+    return _run_powershell(executable, ["-Command", command])
+
+
+POSTURE_SANDBOX_HARNESS = """param(
+    [Parameter(Mandatory = $true)][string]$SourcePath,
+    [Parameter(Mandatory = $true)][string]$OutputPath
+)
+$source = [System.IO.File]::ReadAllText($SourcePath)
+$stripped = (($source -split "`n") | Where-Object { $_ -notmatch '^\\s*#Requires' }) -join "`n"
+
+function Get-CimInstance {
+    param([Parameter(Mandatory = $true)][string]$ClassName)
+    switch ($ClassName) {
+        "Win32_ComputerSystem" { return [pscustomobject]@{ PartOfDomain = $false } }
+        "Win32_OperatingSystem" {
+            return [pscustomobject]@{ Caption = "Sentinel Sandbox"; Version = "10.0.0" }
+        }
+        default { throw "Unexpected CIM class: $ClassName" }
+    }
+}
+function Get-BitLockerVolume {
+    param([string]$MountPoint)
+    return [pscustomobject]@{ ProtectionStatus = "On" }
+}
+function Get-NetFirewallProfile {
+    return [pscustomobject]@{ Enabled = $true }
+}
+function Get-MpComputerStatus {
+    return [pscustomobject]@{ RealTimeProtectionEnabled = $true }
+}
+function Get-HotFix {
+    return [pscustomobject]@{ InstalledOn = [datetime]::UtcNow.AddDays(-2) }
+}
+
+$env:COMPUTERNAME = "SENTINEL-SANDBOX"
+$env:SystemDrive = "C:"
+$block = [scriptblock]::Create($stripped)
+& $block -OutputPath $OutputPath
+"""
 
 
 class EnterpriseSafetyTests(unittest.TestCase):
@@ -71,6 +143,50 @@ class EnterpriseSafetyTests(unittest.TestCase):
 
     def test_sample_posture_matches_ingestion_contract(self):
         validate_posture(json.loads(Path("sample_posture.json").read_text(encoding="utf-8")))
+
+    def test_powershell_agent_exports_parse_and_satisfy_ingestion_contract(self):
+        executable = shutil.which("pwsh") or shutil.which("powershell")
+        if executable is None:
+            self.skipTest("PowerShell is not available on PATH")
+        posture_script = ROOT / "agent" / "Export-SecurityPosture.ps1"
+        review_script = ROOT / "agent" / "Export-ADAccessReview.ps1"
+        for script in (posture_script, review_script):
+            with self.subTest(script=script.name):
+                result = _parse_powershell_file(executable, script)
+                self.assertEqual(
+                    result.returncode,
+                    0,
+                    f"{script.name} parse errors: {result.stdout}{result.stderr}",
+                )
+        with tempfile.TemporaryDirectory() as directory:
+            sandbox = Path(directory)
+            harness = sandbox / "posture-harness.ps1"
+            harness.write_text(POSTURE_SANDBOX_HARNESS, encoding="utf-8")
+            exported = sandbox / "posture.json"
+            result = _run_powershell(
+                executable,
+                [
+                    "-File",
+                    str(harness),
+                    "-SourcePath",
+                    str(posture_script),
+                    "-OutputPath",
+                    str(exported),
+                ],
+            )
+            self.assertEqual(
+                result.returncode,
+                0,
+                f"posture harness failed: {result.stdout}{result.stderr}",
+            )
+            self.assertTrue(exported.is_file())
+            raw = exported.read_bytes()
+            self.assertFalse(raw.startswith(b"\xef\xbb\xbf"))
+            payload = json.loads(raw.decode("utf-8"))
+            validate_posture(payload)
+            self.assertIsInstance(payload["days_since_last_update"], int)
+            self.assertNotIsInstance(payload["days_since_last_update"], bool)
+            self.assertGreaterEqual(payload["days_since_last_update"], 0)
 
 
 if __name__ == "__main__":
