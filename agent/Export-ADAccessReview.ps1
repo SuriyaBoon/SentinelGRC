@@ -5,7 +5,9 @@ param(
     [ValidateNotNullOrEmpty()]
     [string]$OutputPath = ".\ad-access-review.json",
     [ValidateRange(1, 3650)]
-    [int]$StaleDays = 90
+    [int]$StaleDays = 90,
+    [ValidateNotNullOrEmpty()]
+    [string[]]$PrivilegedGroups = @("Domain Admins", "Enterprise Admins", "Administrators")
 )
 
 Set-StrictMode -Version Latest
@@ -13,12 +15,11 @@ $ErrorActionPreference = "Stop"
 
 $reviewedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", [System.Globalization.CultureInfo]::InvariantCulture)
 $staleBefore = [DateTime]::UtcNow.AddDays(-$StaleDays)
-$privilegedGroups = @("Domain Admins", "Enterprise Admins", "Administrators")
 $privilegedMembers = [System.Collections.Generic.HashSet[string]]::new(
     [System.StringComparer]::OrdinalIgnoreCase
 )
 
-foreach ($groupName in $privilegedGroups) {
+foreach ($groupName in $PrivilegedGroups) {
     try {
         Get-ADGroupMember -Identity $groupName -Recursive |
             Where-Object { $_.objectClass -eq "user" } |
@@ -29,9 +30,17 @@ foreach ($groupName in $privilegedGroups) {
     }
 }
 
-$users = Get-ADUser -Filter * -Properties Enabled,LastLogonDate,PasswordLastSet,Department |
+$users = Get-ADUser -Filter * -Properties Enabled,LastLogonDate,PasswordLastSet,Department,WhenCreated |
     ForEach-Object {
         $lastLogon = $_.LastLogonDate
+        $whenCreated = if ($_.PSObject.Properties.Match("WhenCreated").Count -gt 0) { $_.WhenCreated } else { $null }
+        $stale = if ($null -ne $lastLogon) {
+            ([datetime]$lastLogon).ToUniversalTime() -lt $staleBefore
+        } elseif ($null -ne $whenCreated) {
+            ([datetime]$whenCreated).ToUniversalTime() -lt $staleBefore
+        } else {
+            $true
+        }
         [ordered]@{
             sam_account_name = $_.SamAccountName
             enabled = [bool]$_.Enabled
@@ -39,7 +48,7 @@ $users = Get-ADUser -Filter * -Properties Enabled,LastLogonDate,PasswordLastSet,
             last_logon = if ($null -eq $lastLogon) { $null } else { ([datetime]$lastLogon).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", [System.Globalization.CultureInfo]::InvariantCulture) }
             password_last_set = if ($null -eq $_.PasswordLastSet) { $null } else { ([datetime]$_.PasswordLastSet).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ", [System.Globalization.CultureInfo]::InvariantCulture) }
             privileged = $privilegedMembers.Contains($_.SamAccountName)
-            stale = ($null -eq $lastLogon -or ([datetime]$lastLogon).ToUniversalTime() -lt $staleBefore)
+            stale = $stale
         }
     }
 
@@ -47,7 +56,7 @@ $review = [ordered]@{
     schema_version = "1.0"
     reviewed_at = $reviewedAt
     stale_days = $StaleDays
-    privileged_groups = $privilegedGroups
+    privileged_groups = $PrivilegedGroups
     users = @($users)
     mutation_performed = $false
 }

@@ -390,10 +390,10 @@ class GovernanceCore:
         if not isinstance(value, str):
             raise ValueError("due_date must be an ISO date")
         try:
-            date.fromisoformat(value)
+            parsed = date.fromisoformat(value)
         except ValueError as error:
             raise ValueError("due_date must be an ISO date") from error
-        return value
+        return parsed.isoformat()
 
     def _event(
         self, db: DatabaseConnection, finding_id: str, event_type: str,
@@ -806,6 +806,13 @@ class GovernanceCore:
             }, now)
             db.commit()
         return self.get_finding(finding_id)
+
+    def ping(self) -> bool:
+        """Lightweight readiness probe that avoids full table scans."""
+        with closing(self._connect()) as db:
+            db.execute("SELECT 1 FROM findings LIMIT 1").fetchone()
+            db.rollback()
+        return True
 
     def export_summary(self) -> dict[str, Any]:
         with closing(self._connect()) as db:

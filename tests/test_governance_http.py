@@ -3,6 +3,7 @@ import re
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from sentinelgrc.governance_api import GovernanceApi
 from sentinelgrc.governance_core import ActorContext, GovernanceCore
@@ -53,6 +54,43 @@ class GovernanceHttpTests(unittest.TestCase):
         status, result = self.app.handle("GET", "/findings/F-READ", headers, b"")
         self.assertEqual(status, 200)
         self.assertEqual(result["finding_id"], "F-READ")
+
+    def test_readiness_probe_uses_lightweight_ping(self):
+        with patch.object(self.app.api.core, "ping", return_value=True) as ping, patch.object(
+            self.app.api.core,
+            "export_summary",
+            side_effect=AssertionError("export_summary must not be used for readiness"),
+        ):
+            self.assertEqual(
+                self.app.handle("GET", "/ready", {}, b""),
+                (200, {"status": "ready"}),
+            )
+            ping.assert_called_once_with()
+        with patch.object(self.app.api.core, "ping", side_effect=RuntimeError("db down")):
+            self.assertEqual(
+                self.app.handle("GET", "/ready", {}, b""),
+                (503, {"status": "not_ready"}),
+            )
+
+    def test_compact_iso_due_date_counts_as_overdue_in_report(self):
+        headers = {"X-API-Key-ID": "alice-v1", "Authorization": f"Bearer {self.secret}"}
+        self.app.handle("POST", "/v1/governance/create", headers, json.dumps({
+            "finding_id": "F-DUE-HTTP", "control_id": "AC-DUE", "asset_id": "APP-DUE",
+            "title": "Due date", "risk_owner": "owner", "severity": "high",
+        }).encode())
+        self.assertEqual(self.app.handle("POST", "/v1/governance/assess", headers, json.dumps({
+            "finding_id": "F-DUE-HTTP", "likelihood": "high", "impact": "high",
+        }).encode())[0], 200)
+        status, proposed = self.app.handle("POST", "/v1/governance/propose", headers, json.dumps({
+            "finding_id": "F-DUE-HTTP", "treatment_type": "mitigate",
+            "reason": "normalize", "action_owner": "team-due", "due_date": "20200101",
+        }).encode())
+        self.assertEqual(status, 200)
+        self.assertEqual(proposed["due_date"], "2020-01-01")
+        status, report = self.app.handle("GET", "/v1/governance/report", headers, b"")
+        self.assertEqual(status, 200)
+        self.assertEqual(report["kpi"]["overdue_findings"], 1)
+        self.assertEqual(report["overdue_finding_ids"], ["F-DUE-HTTP"])
 
     def test_get_report_route_is_authenticated_and_covers_ui_metrics(self):
         self.assertEqual(self.app.handle("GET", "/v1/governance/report", {}, b"")[0], 401)

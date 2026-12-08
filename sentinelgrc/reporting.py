@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Any
 
 _TERMINAL_STATUSES = frozenset({"closed", "verified", "accepted"})
@@ -13,7 +13,11 @@ def _is_overdue(item: dict[str, Any], now: datetime) -> bool:
     due_date = item.get("due_date")
     if not due_date:
         return False
-    return str(due_date) < now.date().isoformat() and _is_open_finding(item)
+    try:
+        overdue = date.fromisoformat(str(due_date)) < now.date()
+    except ValueError:
+        overdue = str(due_date) < now.date().isoformat()
+    return overdue and _is_open_finding(item)
 
 
 def _is_open_finding(item: dict[str, Any]) -> bool:
@@ -58,7 +62,7 @@ def build_executive_report(
         "scope": "enterprise_governance",
         "kpi": {
             "total_findings": total,
-            "closure_rate": round(closed / total, 4) if total else 1.0,
+            "closure_rate": round(closed / total, 4) if total else 0.0,
             "overdue_findings": len(overdue),
             "verification_failure_count": verification_failed,
         },

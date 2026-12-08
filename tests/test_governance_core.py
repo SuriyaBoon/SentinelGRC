@@ -170,3 +170,23 @@ class GovernanceCoreTests(unittest.TestCase):
             )
         self.assertEqual(self.core.get_finding("F-008")["status"], "open")
         self.assertEqual(len(self.core.list_events("F-008")), 1)
+
+    def test_propose_treatment_normalizes_compact_iso_due_date(self):
+        self.core.create_finding("F-DUE", "AC-DUE", "APP-DUE",
+                                 "Due date normalization", "owner-due", "high", self.analyst)
+        owner = ActorContext("owner-due", "risk_owner")
+        self.core.assess_risk("F-DUE", owner, "high", "high")
+        finding = self.core.propose_treatment(
+            "F-DUE", owner, "mitigate", "normalize", "team-due", "20200101"
+        )
+        self.assertEqual(finding["due_date"], "2020-01-01")
+        self.assertEqual(self.core.get_finding("F-DUE")["due_date"], "2020-01-01")
+        summary = self.core.export_summary()
+        self.assertEqual(summary["kpi"]["overdue_findings"], 1)
+        self.assertEqual(summary["overdue_finding_ids"], ["F-DUE"])
+
+    def test_ping_is_a_lightweight_readiness_probe(self):
+        self.assertTrue(self.core.ping())
+        self.core.create_finding("F-PING", "AC-PING", "APP-PING",
+                                 "Readiness probe", "owner-ping", "low", self.analyst)
+        self.assertTrue(self.core.ping())

@@ -9,6 +9,8 @@ from pathlib import Path
 
 from scripts import pipeline
 from scripts.ingestion_api import validate_posture
+from scripts.workflow import generate_tickets
+from sentinelgrc.security_pack import build_security_findings
 from sentinelgrc.state_store import SQLiteStateStore
 
 
@@ -46,10 +48,13 @@ def _parse_powershell_file(executable, script_path):
 
 POSTURE_SANDBOX_HARNESS = """param(
     [Parameter(Mandatory = $true)][string]$SourcePath,
-    [Parameter(Mandatory = $true)][string]$OutputPath
+    [Parameter(Mandatory = $true)][string]$OutputPath,
+    [string]$AssetId = "",
+    [string]$FailMode = "none"
 )
 $source = [System.IO.File]::ReadAllText($SourcePath)
 $stripped = (($source -split "`n") | Where-Object { $_ -notmatch '^\\s*#Requires' }) -join "`n"
+$global:PostureSandboxFailMode = $FailMode
 
 function Get-CimInstance {
     param([Parameter(Mandatory = $true)][string]$ClassName)
@@ -63,9 +68,15 @@ function Get-CimInstance {
 }
 function Get-BitLockerVolume {
     param([string]$MountPoint)
+    if ($global:PostureSandboxFailMode -in @("multiline", "mixed")) {
+        throw ("line1`r`nline2")
+    }
     return [pscustomobject]@{ ProtectionStatus = "On" }
 }
 function Get-NetFirewallProfile {
+    if ($global:PostureSandboxFailMode -in @("empty", "mixed")) {
+        throw ""
+    }
     return [pscustomobject]@{ Enabled = $true }
 }
 function Get-MpComputerStatus {
@@ -78,7 +89,67 @@ function Get-HotFix {
 $env:COMPUTERNAME = "SENTINEL-SANDBOX"
 $env:SystemDrive = "C:"
 $block = [scriptblock]::Create($stripped)
-& $block -OutputPath $OutputPath
+if ([string]::IsNullOrEmpty($AssetId)) {
+    & $block -OutputPath $OutputPath
+} else {
+    & $block -OutputPath $OutputPath -AssetId $AssetId
+}
+"""
+
+
+ACCESS_REVIEW_SANDBOX_HARNESS = """param(
+    [Parameter(Mandatory = $true)][string]$SourcePath,
+    [Parameter(Mandatory = $true)][string]$OutputPath
+)
+$source = [System.IO.File]::ReadAllText($SourcePath)
+$stripped = (($source -split "`n") | Where-Object { $_ -notmatch '^\\s*#Requires' }) -join "`n"
+
+function Get-ADGroupMember {
+    param([string]$Identity, [switch]$Recursive)
+    switch ($Identity) {
+        "Domain Admins" {
+            return @([pscustomobject]@{ objectClass = "user"; SamAccountName = "stale-admin" })
+        }
+        "Custom Privileged" {
+            return @([pscustomobject]@{ objectClass = "user"; SamAccountName = "stale-admin" })
+        }
+        default { return @() }
+    }
+}
+function Get-ADUser {
+    param($Filter, $Properties)
+    return @(
+        [pscustomobject]@{
+            SamAccountName = "new-user"
+            Enabled = $true
+            Department = "Engineering"
+            LastLogonDate = $null
+            PasswordLastSet = [DateTime]::UtcNow.AddDays(-5)
+            WhenCreated = [DateTime]::UtcNow.AddDays(-2)
+        },
+        [pscustomobject]@{
+            SamAccountName = "old-user"
+            Enabled = $true
+            Department = "Finance"
+            LastLogonDate = $null
+            PasswordLastSet = [DateTime]::UtcNow.AddDays(-400)
+            WhenCreated = [DateTime]::UtcNow.AddDays(-400)
+        },
+        [pscustomobject]@{
+            SamAccountName = "stale-admin"
+            Enabled = $true
+            Department = "IT"
+            LastLogonDate = [DateTime]::UtcNow.AddDays(-200)
+            PasswordLastSet = [DateTime]::UtcNow.AddDays(-200)
+            WhenCreated = [DateTime]::UtcNow.AddDays(-500)
+        }
+    )
+}
+
+$block = [scriptblock]::Create($stripped)
+& $block -OutputPath $OutputPath -PrivilegedGroups @(
+    "Domain Admins", "Enterprise Admins", "Administrators", "Custom Privileged"
+)
 """
 
 
@@ -187,6 +258,118 @@ class EnterpriseSafetyTests(unittest.TestCase):
             self.assertIsInstance(payload["days_since_last_update"], int)
             self.assertNotIsInstance(payload["days_since_last_update"], bool)
             self.assertGreaterEqual(payload["days_since_last_update"], 0)
+
+    def test_posture_agent_accepts_asset_id_and_normalizes_check_errors(self):
+        executable = shutil.which("pwsh") or shutil.which("powershell")
+        if executable is None:
+            self.skipTest("PowerShell is not available on PATH")
+        posture_script = ROOT / "agent" / "Export-SecurityPosture.ps1"
+        with tempfile.TemporaryDirectory() as directory:
+            sandbox = Path(directory)
+            harness = sandbox / "posture-harness.ps1"
+            harness.write_text(POSTURE_SANDBOX_HARNESS, encoding="utf-8")
+            exported = sandbox / "posture.json"
+            result = _run_powershell(
+                executable,
+                [
+                    "-File",
+                    str(harness),
+                    "-SourcePath",
+                    str(posture_script),
+                    "-OutputPath",
+                    str(exported),
+                    "-AssetId",
+                    "WS-CUSTOM-01",
+                    "-FailMode",
+                    "mixed",
+                ],
+            )
+            self.assertEqual(
+                result.returncode,
+                0,
+                f"posture harness failed: {result.stdout}{result.stderr}",
+            )
+            raw = exported.read_bytes()
+            self.assertFalse(raw.startswith(b"\xef\xbb\xbf"))
+            payload = json.loads(raw.decode("utf-8"))
+            validate_posture(payload)
+            self.assertEqual(payload["asset_id"], "WS-CUSTOM-01")
+            self.assertEqual(payload["hostname"], "SENTINEL-SANDBOX")
+            checks = {check["name"]: check for check in payload["checks"]}
+            self.assertEqual(checks["bitlocker_system_drive"]["error"], "line1 line2")
+            self.assertEqual(
+                checks["firewall_all_profiles_enabled"]["error"], "check_failed"
+            )
+
+    def test_ad_access_review_uses_when_created_staleness_and_downstream_contract(self):
+        executable = shutil.which("pwsh") or shutil.which("powershell")
+        if executable is None:
+            self.skipTest("PowerShell is not available on PATH")
+        review_script = ROOT / "agent" / "Export-ADAccessReview.ps1"
+        with tempfile.TemporaryDirectory() as directory:
+            sandbox = Path(directory)
+            harness = sandbox / "access-review-harness.ps1"
+            harness.write_text(ACCESS_REVIEW_SANDBOX_HARNESS, encoding="utf-8")
+            exported = sandbox / "ad-access-review.json"
+            result = _run_powershell(
+                executable,
+                [
+                    "-File",
+                    str(harness),
+                    "-SourcePath",
+                    str(review_script),
+                    "-OutputPath",
+                    str(exported),
+                ],
+            )
+            self.assertEqual(
+                result.returncode,
+                0,
+                f"access review harness failed: {result.stdout}{result.stderr}",
+            )
+            raw = exported.read_bytes()
+            self.assertFalse(raw.startswith(b"\xef\xbb\xbf"))
+            review = json.loads(raw.decode("utf-8"))
+            self.assertEqual(
+                review["privileged_groups"],
+                ["Domain Admins", "Enterprise Admins", "Administrators", "Custom Privileged"],
+            )
+            self.assertRegex(
+                review["reviewed_at"], r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$"
+            )
+            users = {user["sam_account_name"]: user for user in review["users"]}
+            self.assertFalse(users["new-user"]["stale"])
+            self.assertIsNone(users["new-user"]["last_logon"])
+            self.assertTrue(users["old-user"]["stale"])
+            self.assertIsNone(users["old-user"]["last_logon"])
+            self.assertTrue(users["stale-admin"]["privileged"])
+            self.assertTrue(users["stale-admin"]["stale"])
+            for user in review["users"]:
+                for field in ("last_logon", "password_last_set"):
+                    if user[field] is not None:
+                        self.assertRegex(
+                            user[field],
+                            r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$",
+                        )
+            findings = build_security_findings({"asset_id": "WS-AD-01"}, review)
+            stale_findings = [
+                finding
+                for finding in findings
+                if finding["control_id"] == "IAM-STALE-ACCOUNT"
+            ]
+            self.assertEqual(
+                {finding["title"] for finding in stale_findings},
+                {
+                    "Stale account requires review: old-user",
+                    "Stale account requires review: stale-admin",
+                },
+            )
+            tickets = generate_tickets({"findings": []}, review)
+            self.assertEqual(len(tickets["tickets"]), 2)
+            self.assertEqual(
+                {ticket["priority"] for ticket in tickets["tickets"]},
+                {"high", "critical"},
+            )
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 import unittest
 from datetime import datetime, timezone
 
-from sentinelgrc.reporting import build_executive_report
+from sentinelgrc.reporting import _is_overdue, build_executive_report
 
 
 class ReportingTests(unittest.TestCase):
@@ -23,8 +23,22 @@ class ReportingTests(unittest.TestCase):
 
     def test_empty_report_is_safe(self):
         report = build_executive_report([])
-        self.assertEqual(report["kpi"]["closure_rate"], 1.0)
+        self.assertEqual(report["kpi"]["closure_rate"], 0.0)
         self.assertEqual(report["kri"]["critical_open_findings"], 0)
+
+    def test_compact_iso_due_dates_are_evaluated_like_hyphenated_dates(self):
+        now = datetime(2026, 7, 19, tzinfo=timezone.utc)
+        hyphenated = {"finding_id": "F-A", "status": "open", "due_date": "2026-07-01"}
+        compact = {"finding_id": "F-B", "status": "open", "due_date": "20260701"}
+        self.assertTrue(_is_overdue(hyphenated, now))
+        self.assertEqual(_is_overdue(compact, now), _is_overdue(hyphenated, now))
+        report = build_executive_report(
+            [hyphenated, compact], generated_at=now
+        )
+        self.assertEqual(report["kpi"]["overdue_findings"], 2)
+        self.assertEqual(
+            set(report["overdue_finding_ids"]), {"F-A", "F-B"}
+        )
 
     def test_kri_normalizes_uppercase_severity_consistently_with_summary(self):
         report = build_executive_report([

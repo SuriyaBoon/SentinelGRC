@@ -13,5 +13,8 @@
       const value = report.kpi?.[node.dataset.metric] ?? report.kri?.[node.dataset.metric] ?? report[node.dataset.metric];
       node.textContent = value === undefined ? "—" : String(value);
     }))
-    .catch(() => metrics.forEach(node => { node.textContent = "—"; }));
+    .catch(error => {
+      console.warn(error instanceof Error ? error.message : "Governance report request failed");
+      metrics.forEach(node => { node.textContent = "—"; });
+    });
 })();

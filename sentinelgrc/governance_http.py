@@ -102,7 +102,7 @@ class GovernanceHttpApplication:
         if method != "GET" or path != "/ready":
             return None
         try:
-            self.api.core.export_summary()
+            self.api.core.ping()
             return 200, {"status": "ready"}
         except Exception:
             return 503, {"status": "not_ready"}

@@ -3,11 +3,48 @@
 param(
     [Parameter(Mandatory = $false)]
     [ValidateNotNullOrEmpty()]
-    [string]$OutputPath = ".\posture.json"
+    [string]$OutputPath = ".\posture.json",
+    [Parameter(Mandatory = $false)]
+    [string]$AssetId = ""
 )
 
 Set-StrictMode -Version Latest
 $ErrorActionPreference = "Stop"
+
+$effectiveAssetId = if ([string]::IsNullOrWhiteSpace($AssetId)) {
+    "$env:COMPUTERNAME".Trim()
+} else {
+    $AssetId.Trim()
+}
+if ($effectiveAssetId -cnotmatch '^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$') {
+    throw "AssetId must match canonical identifier pattern ^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$."
+}
+
+function Format-CanonicalText {
+    param(
+        [Parameter(Mandatory = $false)]$Value = $null,
+        [Parameter(Mandatory = $true)][int]$MaxLength,
+        [Parameter(Mandatory = $false)]$EmptyFallback = $null
+    )
+    if ($null -eq $Value) {
+        return $EmptyFallback
+    }
+    $text = [regex]::Replace(
+        [string]$Value,
+        '[\s\u0000-\u001F\u007F-\u009F\u200B\u2028\u2029\uFEFF]+',
+        ' '
+    ).Trim()
+    if ([string]::IsNullOrEmpty($text)) {
+        return $EmptyFallback
+    }
+    if ($text.Length -gt $MaxLength) {
+        $text = $text.Substring(0, $MaxLength).TrimEnd()
+        if ([string]::IsNullOrEmpty($text)) {
+            return $EmptyFallback
+        }
+    }
+    return $text
+}
 
 function New-CheckResult {
     param(
@@ -32,7 +69,9 @@ function Invoke-ReadOnlyCheck {
     try {
         & $Check
     } catch {
-        New-CheckResult -Name $Name -Passed $false -Error $_.Exception.Message
+        New-CheckResult -Name $Name -Passed $false -Error (
+            Format-CanonicalText -Value $_.Exception.Message -MaxLength 512 -EmptyFallback "check_failed"
+        )
     }
 }
 
@@ -81,10 +120,10 @@ $checks = @(
 $posture = [ordered]@{
     schema_version = "1.0"
     collected_at = [DateTime]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", [System.Globalization.CultureInfo]::InvariantCulture)
-    asset_id = $env:COMPUTERNAME
-    hostname = $env:COMPUTERNAME
-    os = if ($null -eq $os) { $null } else { $os.Caption }
-    os_version = if ($null -eq $os) { $null } else { $os.Version }
+    asset_id = $effectiveAssetId
+    hostname = Format-CanonicalText -Value $env:COMPUTERNAME -MaxLength 255 -EmptyFallback $effectiveAssetId
+    os = if ($null -eq $os) { $null } else { Format-CanonicalText -Value $os.Caption -MaxLength 128 -EmptyFallback $null }
+    os_version = if ($null -eq $os) { $null } else { Format-CanonicalText -Value $os.Version -MaxLength 128 -EmptyFallback $null }
     domain = if ($null -eq $computer) { $null } else { [bool]$computer.PartOfDomain }
     checks = $checks
     bitlocker_system_drive = [bool]$checks[0].value
